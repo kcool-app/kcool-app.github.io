@@ -210,7 +210,18 @@ function legsText(legs) {
   return legs.legs.map((l, i) => `${i+1}: ${l.min === l.max ? l.min : l.min + "-" + l.max} ${t("min")}`).join(" · ");
 }
 
+function telOf(p) {
+  if (!p) return null;
+  const raw = String(p).trim(), d = raw.replace(/\D/g, "");
+  if (d.length < 8) return null;
+  if (raw.startsWith("+")) return "+" + d;
+  if (d.startsWith("0")) return "+60" + d.slice(1);
+  if (d.startsWith("60") && d.length >= 11) return "+" + d;
+  return "+60" + d;
+}
 function stopCard(it, letter) {
+  const tel = telOf(it.phone_raw);
+  const phoneHtml = tel ? `<a href="tel:${tel}" style="display:inline-block;margin:2px 0 6px;font-size:17px;font-weight:600;color:var(--brand);text-decoration:none">📞 ${esc(it.phone_raw)}</a>` : "";
   const where = [it.unit?.unit_no, it.building?.short_name || it.building?.name].filter(Boolean).join(" ") || it.address_raw || "";
   const st = it.status;
   const badge = st === "done" ? `<span class="badge done">✓ ${t("reported")}</span>` : st === "arrived" ? `<span class="badge arrived">${t("arrive")}</span>` : "";
@@ -227,6 +238,7 @@ function stopCard(it, letter) {
   return `
     <div class="card stop">
       <h3>${letter ? `<span class="letter">${letter}</span>` : ""}${esc((it.appt_time || "").slice(0,5))} ${esc(it.customer?.name || it.name_raw || "")}</h3>
+      ${phoneHtml}
       <div>${it.is_new ? `<span class="badge new">NEW</span>` : ""}${badge}<span class="muted">${esc(where)}</span></div>
       <div class="kv" style="margin-top:6px">${esc(it.task_raw || "")}</div>
       ${it.notes_raw ? `<div class="kv muted">${esc(it.notes_raw)}</div>` : ""}
