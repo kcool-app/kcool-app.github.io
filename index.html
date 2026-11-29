@@ -66,10 +66,10 @@ const sb = createClient("https://wehpvihjwxktuoflkvzn.supabase.co", "sb_publisha
 
 // ---------- 画面の文字（4言語） ----------
 const T = {
-  ja: { impDate:"取り込む日", delDay:"この日の予定を消す", delConfirm:"の予定を消しますか？", impTo:"に取り込みます", login:"ログイン", email:"メールアドレス", send:"ログインリンクを送る", sent:"メールを確認して、リンクを開いてください。", today:"今日の予定は？", from:"どこから出発しますか？", making:"地図を作っています", noSched:"この日の予定はまだありません。", arrive:"到着", finish:"作業終了", report:"報告する", reported:"報告済み", talk:"マイクを押して話してください", typing:"または文字で入力", sendBtn:"送る", save:"保存する", saved:"保存しました", next:"次は", last:"前回", equip:"エアコン", parking:"駐車場", guard:"ガードハウス", notes:"メモ", imp:"予定を取り込む", impHelp:"予約シートのその日のセルをそのまま貼り付けてください。", impBtn:"取り込む", schedule:"予定", reports:"報告一覧", logout:"ログアウト", close:"閉じる", undo:"取り消し", thinking:"考えています", all:"全部終わりました。お疲れさまでした！", stops:"件", min:"分", readAloud:"読み上げ" },
-  ms: { impDate:"Tarikh", delDay:"Padam jadual hari ini", delConfirm:" — padam jadual?", impTo:" — import ke tarikh ini", login:"Log masuk", email:"E-mel", send:"Hantar pautan log masuk", sent:"Sila semak e-mel dan buka pautan.", today:"Jadual hari ini?", from:"Mula dari mana?", making:"Sedang buat peta", noSched:"Tiada jadual untuk hari ini lagi.", arrive:"SAMPAI", finish:"SELESAI", report:"Lapor", reported:"Sudah lapor", talk:"Tekan mikrofon dan bercakap", typing:"atau taip", sendBtn:"Hantar", save:"Simpan", saved:"Sudah disimpan", next:"Seterusnya", last:"Kali lepas", equip:"Aircond", parking:"Parking", guard:"Pondok guard", notes:"Nota", imp:"Import jadual", impHelp:"Tampal sel hari itu dari booking sheet.", impBtn:"Import", schedule:"Jadual", reports:"Laporan", logout:"Log keluar", close:"Tutup", undo:"Batal", thinking:"Sedang fikir", all:"Semua kerja selesai. Terima kasih!", stops:"tempat", min:"minit", readAloud:"Baca" },
-  th: { impDate:"วันที่", delDay:"ลบงานของวันนี้", delConfirm:" — ลบงานของวันนี้?", impTo:" — นำเข้าวันนี้", login:"เข้าสู่ระบบ", email:"อีเมล", send:"ส่งลิงก์เข้าสู่ระบบ", sent:"กรุณาเช็กอีเมลแล้วเปิดลิงก์", today:"วันนี้มีงานอะไรบ้าง?", from:"เริ่มออกจากที่ไหน?", making:"กำลังทำแผนที่", noSched:"ยังไม่มีงานของวันนี้", arrive:"ถึงแล้ว", finish:"เสร็จงาน", report:"รายงาน", reported:"รายงานแล้ว", talk:"กดไมค์แล้วพูดได้เลย", typing:"หรือพิมพ์", sendBtn:"ส่ง", save:"บันทึก", saved:"บันทึกแล้ว", next:"ต่อไป", last:"ครั้งก่อน", equip:"แอร์", parking:"ที่จอดรถ", guard:"ป้อมยาม", notes:"หมายเหตุ", imp:"นำเข้างาน", impHelp:"วางข้อความของวันนั้นจาก booking sheet", impBtn:"นำเข้า", schedule:"งาน", reports:"รายงาน", logout:"ออกจากระบบ", close:"ปิด", undo:"ยกเลิก", thinking:"กำลังคิด", all:"งานเสร็จหมดแล้ว ขอบคุณมาก!", stops:"ที่", min:"นาที", readAloud:"อ่านออกเสียง" },
-  en: { impDate:"Date", delDay:"Delete this day", delConfirm:" — delete this day's schedule?", impTo:" — import to this date", login:"Log in", email:"Email", send:"Send login link", sent:"Check your email and open the link.", today:"What's on today?", from:"Where do you start from?", making:"Making the map", noSched:"No schedule for this day yet.", arrive:"ARRIVED", finish:"DONE", report:"Report", reported:"Reported", talk:"Tap the mic and speak", typing:"or type", sendBtn:"Send", save:"Save", saved:"Saved", next:"Next", last:"Last visit", equip:"Aircon", parking:"Parking", guard:"Guardhouse", notes:"Notes", imp:"Import schedule", impHelp:"Paste that day's cell from the booking sheet.", impBtn:"Import", schedule:"Schedule", reports:"Reports", logout:"Log out", close:"Close", undo:"Undo", thinking:"Thinking", all:"All jobs done. Thank you!", stops:"stops", min:"min", readAloud:"Read aloud" },
+  ja: { syncBtn:"スプレッドシートから取得（今日から7日分）", syncHelp:"予定表（Googleスプレッドシート）を読みに行き、変わった日だけ取り込み直します。予定の画面を開いたときも自動で確認します。", manual:"手で貼り付けて取り込む", st_imported:"取り込みました", st_same:"変更なし", st_empty:"予定なし", st_started:"作業が始まっているので上書きしません", st_error:"エラー", st_recent:"確認済み", impDate:"取り込む日", delDay:"この日の予定を消す", delConfirm:"の予定を消しますか？", impTo:"に取り込みます", login:"ログイン", email:"メールアドレス", send:"ログインリンクを送る", sent:"メールを確認して、リンクを開いてください。", today:"今日の予定は？", from:"どこから出発しますか？", making:"地図を作っています", noSched:"この日の予定はまだありません。", arrive:"到着", finish:"作業終了", report:"報告する", reported:"報告済み", talk:"マイクを押して話してください", typing:"または文字で入力", sendBtn:"送る", save:"保存する", saved:"保存しました", next:"次は", last:"前回", equip:"エアコン", parking:"駐車場", guard:"ガードハウス", notes:"メモ", imp:"予定を取り込む", impHelp:"予約シートのその日のセルをそのまま貼り付けてください。", impBtn:"取り込む", schedule:"予定", reports:"報告一覧", logout:"ログアウト", close:"閉じる", undo:"取り消し", thinking:"考えています", all:"全部終わりました。お疲れさまでした！", stops:"件", min:"分", readAloud:"読み上げ" },
+  ms: { syncBtn:"Ambil dari spreadsheet (7 hari)", syncHelp:"Baca booking sheet dan kemas kini hari yang berubah.", manual:"Tampal sendiri", st_imported:"Diimport", st_same:"Tiada perubahan", st_empty:"Tiada jadual", st_started:"Kerja sudah mula — tidak ditukar", st_error:"Ralat", st_recent:"Sudah disemak", impDate:"Tarikh", delDay:"Padam jadual hari ini", delConfirm:" — padam jadual?", impTo:" — import ke tarikh ini", login:"Log masuk", email:"E-mel", send:"Hantar pautan log masuk", sent:"Sila semak e-mel dan buka pautan.", today:"Jadual hari ini?", from:"Mula dari mana?", making:"Sedang buat peta", noSched:"Tiada jadual untuk hari ini lagi.", arrive:"SAMPAI", finish:"SELESAI", report:"Lapor", reported:"Sudah lapor", talk:"Tekan mikrofon dan bercakap", typing:"atau taip", sendBtn:"Hantar", save:"Simpan", saved:"Sudah disimpan", next:"Seterusnya", last:"Kali lepas", equip:"Aircond", parking:"Parking", guard:"Pondok guard", notes:"Nota", imp:"Import jadual", impHelp:"Tampal sel hari itu dari booking sheet.", impBtn:"Import", schedule:"Jadual", reports:"Laporan", logout:"Log keluar", close:"Tutup", undo:"Batal", thinking:"Sedang fikir", all:"Semua kerja selesai. Terima kasih!", stops:"tempat", min:"minit", readAloud:"Baca" },
+  th: { syncBtn:"ดึงจากสเปรดชีต (7 วัน)", syncHelp:"อ่าน booking sheet แล้วอัปเดตเฉพาะวันที่เปลี่ยน", manual:"วางข้อความเอง", st_imported:"นำเข้าแล้ว", st_same:"ไม่มีการเปลี่ยนแปลง", st_empty:"ไม่มีงาน", st_started:"เริ่มงานแล้ว จึงไม่เขียนทับ", st_error:"ผิดพลาด", st_recent:"ตรวจแล้ว", impDate:"วันที่", delDay:"ลบงานของวันนี้", delConfirm:" — ลบงานของวันนี้?", impTo:" — นำเข้าวันนี้", login:"เข้าสู่ระบบ", email:"อีเมล", send:"ส่งลิงก์เข้าสู่ระบบ", sent:"กรุณาเช็กอีเมลแล้วเปิดลิงก์", today:"วันนี้มีงานอะไรบ้าง?", from:"เริ่มออกจากที่ไหน?", making:"กำลังทำแผนที่", noSched:"ยังไม่มีงานของวันนี้", arrive:"ถึงแล้ว", finish:"เสร็จงาน", report:"รายงาน", reported:"รายงานแล้ว", talk:"กดไมค์แล้วพูดได้เลย", typing:"หรือพิมพ์", sendBtn:"ส่ง", save:"บันทึก", saved:"บันทึกแล้ว", next:"ต่อไป", last:"ครั้งก่อน", equip:"แอร์", parking:"ที่จอดรถ", guard:"ป้อมยาม", notes:"หมายเหตุ", imp:"นำเข้างาน", impHelp:"วางข้อความของวันนั้นจาก booking sheet", impBtn:"นำเข้า", schedule:"งาน", reports:"รายงาน", logout:"ออกจากระบบ", close:"ปิด", undo:"ยกเลิก", thinking:"กำลังคิด", all:"งานเสร็จหมดแล้ว ขอบคุณมาก!", stops:"ที่", min:"นาที", readAloud:"อ่านออกเสียง" },
+  en: { syncBtn:"Get from spreadsheet (next 7 days)", syncHelp:"Reads the booking sheet and re-imports only days that changed. Also checked automatically when a day is opened.", manual:"Paste manually", st_imported:"Imported", st_same:"No change", st_empty:"No schedule", st_started:"Work already started — not overwritten", st_error:"Error", st_recent:"Checked", impDate:"Date", delDay:"Delete this day", delConfirm:" — delete this day's schedule?", impTo:" — import to this date", login:"Log in", email:"Email", send:"Send login link", sent:"Check your email and open the link.", today:"What's on today?", from:"Where do you start from?", making:"Making the map", noSched:"No schedule for this day yet.", arrive:"ARRIVED", finish:"DONE", report:"Report", reported:"Reported", talk:"Tap the mic and speak", typing:"or type", sendBtn:"Send", save:"Save", saved:"Saved", next:"Next", last:"Last visit", equip:"Aircon", parking:"Parking", guard:"Guardhouse", notes:"Notes", imp:"Import schedule", impHelp:"Paste that day's cell from the booking sheet.", impBtn:"Import", schedule:"Schedule", reports:"Reports", logout:"Log out", close:"Close", undo:"Undo", thinking:"Thinking", all:"All jobs done. Thank you!", stops:"stops", min:"min", readAloud:"Read aloud" },
 };
 const SPEECH = { ja:"ja-JP", ms:"ms-MY", th:"th-TH", en:"en-MY" };
 let L = localStorage.getItem("kc_lang") || "en";
@@ -179,7 +179,9 @@ function render() {
 
 function renderSchedule() {
   const d = state.data;
-  if (!d || !d.schedule) return `<div class="card muted">${t("noSched")}</div>`;
+  const owner = state.me.member.role === "owner";
+  const sn = d?.sync && owner && (d.sync.status === "error" || d.sync.status === "started") ? `<div class="card err">${t("st_" + d.sync.status)} ${esc(d.sync.error || "")}</div>` : "";
+  if (!d || !d.schedule) return sn + `<div class="card muted">${t("noSched")}</div>`;
   const sps = state.me.start_points || [];
   const mapHtml = d.map?.url
     ? `<img class="map" src="${esc(d.map.url)}" alt="map"><div class="row" style="margin-top:8px"><button class="ghost" id="speakDay">🔊 ${t("readAloud")}</button><span class="muted">${legsText(d.map.legs)}</span></div>`
@@ -189,7 +191,7 @@ function renderSchedule() {
   (d.map?.legs?.stops || []).forEach((s) => (s.seqs || []).forEach((q) => letterOf[q] = s.label));
   const items = d.items.map((it) => stopCard(it, letterOf[it.seq])).join("");
   const allDone = d.items.length && d.items.every((i) => i.status === "done" || i.status === "cancelled");
-  return `
+  return sn + `
     <div class="card">
       <button class="big" id="todayBtn">🗺️ ${t("today")}</button>
       <div id="spWrap" class="${d.map?.url ? "hide" : ""}" style="margin-top:10px">
@@ -345,15 +347,31 @@ function tomorrowOf(d) { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.ge
 function renderImport() {
   if (!state.impDay) state.impDay = tomorrowOf(state.me.today);
   return `<div class="card">
+    <button class="big" id="syncBtn">🔄 ${t("syncBtn")}</button>
+    <p class="muted">${t("syncHelp")}</p>
+    <div id="syncMsg"></div>
+  </div>
+  <details class="card"><summary>${t("manual")}</summary>
+    <div style="height:10px"></div>
     <label class="muted">${t("impDate")}</label>
     <input type="date" id="impDay" value="${state.impDay}" style="font-size:20px;font-weight:700;margin-bottom:10px">
     <p class="muted" style="margin-top:0">${t("impHelp")}</p>
-    <textarea id="impText" placeholder="Tan Ju Lin / 012-...&#10;9:00am normal service 2 units&#10;38-13A Southplace ..."></textarea>
+    <textarea id="impText"></textarea>
     <div style="height:10px"></div>
-    <button class="big" id="impBtn">${t("impBtn")}</button>
-    <p class="muted" id="impMsg"></p></div>`;
+    <button class="big ghost" id="impBtn">${t("impBtn")}</button>
+    <p class="muted" id="impMsg"></p></details>`;
 }
 function bindImport() {
+  const sb2 = $("#syncBtn");
+  if (sb2) sb2.onclick = async () => {
+    sb2.disabled = true; $("#syncMsg").innerHTML = `<p class="muted spin">${t("thinking")}</p>`;
+    const days = []; for (let i = 0; i < 7; i++) { let d = state.me.today; for (let k = 0; k < i; k++) d = tomorrowOf(d); days.push(d); }
+    try {
+      const { results } = await api("sync_sheet", { days });
+      $("#syncMsg").innerHTML = results.map((r) => `<div class="kv"><b>${esc(r.day)}</b> ${t("st_" + r.status)}${r.count ? ` (${r.count} ${t("stops")})` : ""}${r.error ? `<span class="err"> ${esc(r.error)}</span>` : ""}</div>`).join("");
+    } catch (e) { $("#syncMsg").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    sb2.disabled = false;
+  };
   const b = $("#impBtn"); if (!b) return;
   $("#impDay").onchange = (e) => { state.impDay = e.target.value; };
   b.onclick = async () => {
