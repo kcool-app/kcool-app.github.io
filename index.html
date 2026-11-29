@@ -249,7 +249,7 @@ function stopCard(it, letter) {
       <div>${it.is_new ? `<span class="badge new">NEW</span>` : ""}${badge}<span class="muted">${esc(where)}</span></div>
       <div class="kv" style="margin-top:6px">${esc(it.task_raw || "")}</div>
       ${it.notes_raw ? `<div class="kv muted">${esc(it.notes_raw)}</div>` : ""}
-      ${more ? `<details><summary>${t("last")} / ${t("equip")} / ${t("parking")}</summary>${more}</details>` : ""}
+      ${more ? `<details><summary>${[last && t("last"), eq && t("equip"), bInfo && t("parking"), custNote && t("notes")].filter(Boolean).join(" / ")}</summary>${more}</details>` : ""}
       <div class="row" style="margin-top:10px">${btns}</div>
     </div>`;
 }
