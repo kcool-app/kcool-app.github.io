@@ -163,7 +163,11 @@ function render() {
       <button data-tab="reports" class="${state.tab==="reports"?"on":""}">${t("reports")}</button>
     </div>` : "";
   const dayPick = `<div class="row" style="margin-bottom:12px">
-      <input type="date" id="day" value="${state.day}" style="width:auto" class="${state.tab === "import" ? "hide" : ""}">
+      <span class="row ${state.tab === "import" ? "hide" : ""}" style="gap:6px;flex-wrap:nowrap">
+        <button class="ghost" id="prevDay" style="padding:10px 14px;font-size:18px" aria-label="previous day">＜</button>
+        <input type="date" id="day" value="${state.day}" style="width:auto">
+        <button class="ghost" id="nextDay" style="padding:10px 14px;font-size:18px" aria-label="next day">＞</button>
+      </span>
       <button class="ghost" id="lo" style="margin-left:auto">${t("logout")}</button></div>`;
   let body = "";
   if (state.tab === "import") body = renderImport();
@@ -172,6 +176,9 @@ function render() {
   $("#app").innerHTML = tabs + dayPick + (state.err ? `<div class="card err">${esc(state.err)}</div>` : "") + body;
   document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { state.tab = b.dataset.tab; render(); if (state.tab==="reports") loadReports(); });
   $("#day").onchange = (e) => { state.day = e.target.value; loadDay(); };
+  const shift = (n) => { const x = new Date(state.day + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); state.day = x.toISOString().slice(0, 10); $("#day").value = state.day; loadDay(); };
+  $("#prevDay").onclick = () => shift(-1);
+  $("#nextDay").onclick = () => shift(1);
   $("#lo").onclick = logout;
   bindSchedule();
   bindImport();
