@@ -66,10 +66,10 @@ const sb = createClient("https://wehpvihjwxktuoflkvzn.supabase.co", "sb_publisha
 
 // ---------- 画面の文字（4言語） ----------
 const T = {
-  ja: { login:"ログイン", email:"メールアドレス", send:"ログインリンクを送る", sent:"メールを確認して、リンクを開いてください。", today:"今日の予定は？", from:"どこから出発しますか？", making:"地図を作っています", noSched:"この日の予定はまだありません。", arrive:"到着", finish:"作業終了", report:"報告する", reported:"報告済み", talk:"マイクを押して話してください", typing:"または文字で入力", sendBtn:"送る", save:"保存する", saved:"保存しました", next:"次は", last:"前回", equip:"エアコン", parking:"駐車場", guard:"ガードハウス", notes:"メモ", imp:"予定を取り込む", impHelp:"予約シートのその日のセルをそのまま貼り付けてください。", impBtn:"取り込む", schedule:"予定", reports:"報告一覧", logout:"ログアウト", close:"閉じる", undo:"取り消し", thinking:"考えています", all:"全部終わりました。お疲れさまでした！", stops:"件", min:"分", readAloud:"読み上げ" },
-  ms: { login:"Log masuk", email:"E-mel", send:"Hantar pautan log masuk", sent:"Sila semak e-mel dan buka pautan.", today:"Jadual hari ini?", from:"Mula dari mana?", making:"Sedang buat peta", noSched:"Tiada jadual untuk hari ini lagi.", arrive:"SAMPAI", finish:"SELESAI", report:"Lapor", reported:"Sudah lapor", talk:"Tekan mikrofon dan bercakap", typing:"atau taip", sendBtn:"Hantar", save:"Simpan", saved:"Sudah disimpan", next:"Seterusnya", last:"Kali lepas", equip:"Aircond", parking:"Parking", guard:"Pondok guard", notes:"Nota", imp:"Import jadual", impHelp:"Tampal sel hari itu dari booking sheet.", impBtn:"Import", schedule:"Jadual", reports:"Laporan", logout:"Log keluar", close:"Tutup", undo:"Batal", thinking:"Sedang fikir", all:"Semua kerja selesai. Terima kasih!", stops:"tempat", min:"minit", readAloud:"Baca" },
-  th: { login:"เข้าสู่ระบบ", email:"อีเมล", send:"ส่งลิงก์เข้าสู่ระบบ", sent:"กรุณาเช็กอีเมลแล้วเปิดลิงก์", today:"วันนี้มีงานอะไรบ้าง?", from:"เริ่มออกจากที่ไหน?", making:"กำลังทำแผนที่", noSched:"ยังไม่มีงานของวันนี้", arrive:"ถึงแล้ว", finish:"เสร็จงาน", report:"รายงาน", reported:"รายงานแล้ว", talk:"กดไมค์แล้วพูดได้เลย", typing:"หรือพิมพ์", sendBtn:"ส่ง", save:"บันทึก", saved:"บันทึกแล้ว", next:"ต่อไป", last:"ครั้งก่อน", equip:"แอร์", parking:"ที่จอดรถ", guard:"ป้อมยาม", notes:"หมายเหตุ", imp:"นำเข้างาน", impHelp:"วางข้อความของวันนั้นจาก booking sheet", impBtn:"นำเข้า", schedule:"งาน", reports:"รายงาน", logout:"ออกจากระบบ", close:"ปิด", undo:"ยกเลิก", thinking:"กำลังคิด", all:"งานเสร็จหมดแล้ว ขอบคุณมาก!", stops:"ที่", min:"นาที", readAloud:"อ่านออกเสียง" },
-  en: { login:"Log in", email:"Email", send:"Send login link", sent:"Check your email and open the link.", today:"What's on today?", from:"Where do you start from?", making:"Making the map", noSched:"No schedule for this day yet.", arrive:"ARRIVED", finish:"DONE", report:"Report", reported:"Reported", talk:"Tap the mic and speak", typing:"or type", sendBtn:"Send", save:"Save", saved:"Saved", next:"Next", last:"Last visit", equip:"Aircon", parking:"Parking", guard:"Guardhouse", notes:"Notes", imp:"Import schedule", impHelp:"Paste that day's cell from the booking sheet.", impBtn:"Import", schedule:"Schedule", reports:"Reports", logout:"Log out", close:"Close", undo:"Undo", thinking:"Thinking", all:"All jobs done. Thank you!", stops:"stops", min:"min", readAloud:"Read aloud" },
+  ja: { impDate:"取り込む日", delDay:"この日の予定を消す", delConfirm:"の予定を消しますか？", impTo:"に取り込みます", login:"ログイン", email:"メールアドレス", send:"ログインリンクを送る", sent:"メールを確認して、リンクを開いてください。", today:"今日の予定は？", from:"どこから出発しますか？", making:"地図を作っています", noSched:"この日の予定はまだありません。", arrive:"到着", finish:"作業終了", report:"報告する", reported:"報告済み", talk:"マイクを押して話してください", typing:"または文字で入力", sendBtn:"送る", save:"保存する", saved:"保存しました", next:"次は", last:"前回", equip:"エアコン", parking:"駐車場", guard:"ガードハウス", notes:"メモ", imp:"予定を取り込む", impHelp:"予約シートのその日のセルをそのまま貼り付けてください。", impBtn:"取り込む", schedule:"予定", reports:"報告一覧", logout:"ログアウト", close:"閉じる", undo:"取り消し", thinking:"考えています", all:"全部終わりました。お疲れさまでした！", stops:"件", min:"分", readAloud:"読み上げ" },
+  ms: { impDate:"Tarikh", delDay:"Padam jadual hari ini", delConfirm:" — padam jadual?", impTo:" — import ke tarikh ini", login:"Log masuk", email:"E-mel", send:"Hantar pautan log masuk", sent:"Sila semak e-mel dan buka pautan.", today:"Jadual hari ini?", from:"Mula dari mana?", making:"Sedang buat peta", noSched:"Tiada jadual untuk hari ini lagi.", arrive:"SAMPAI", finish:"SELESAI", report:"Lapor", reported:"Sudah lapor", talk:"Tekan mikrofon dan bercakap", typing:"atau taip", sendBtn:"Hantar", save:"Simpan", saved:"Sudah disimpan", next:"Seterusnya", last:"Kali lepas", equip:"Aircond", parking:"Parking", guard:"Pondok guard", notes:"Nota", imp:"Import jadual", impHelp:"Tampal sel hari itu dari booking sheet.", impBtn:"Import", schedule:"Jadual", reports:"Laporan", logout:"Log keluar", close:"Tutup", undo:"Batal", thinking:"Sedang fikir", all:"Semua kerja selesai. Terima kasih!", stops:"tempat", min:"minit", readAloud:"Baca" },
+  th: { impDate:"วันที่", delDay:"ลบงานของวันนี้", delConfirm:" — ลบงานของวันนี้?", impTo:" — นำเข้าวันนี้", login:"เข้าสู่ระบบ", email:"อีเมล", send:"ส่งลิงก์เข้าสู่ระบบ", sent:"กรุณาเช็กอีเมลแล้วเปิดลิงก์", today:"วันนี้มีงานอะไรบ้าง?", from:"เริ่มออกจากที่ไหน?", making:"กำลังทำแผนที่", noSched:"ยังไม่มีงานของวันนี้", arrive:"ถึงแล้ว", finish:"เสร็จงาน", report:"รายงาน", reported:"รายงานแล้ว", talk:"กดไมค์แล้วพูดได้เลย", typing:"หรือพิมพ์", sendBtn:"ส่ง", save:"บันทึก", saved:"บันทึกแล้ว", next:"ต่อไป", last:"ครั้งก่อน", equip:"แอร์", parking:"ที่จอดรถ", guard:"ป้อมยาม", notes:"หมายเหตุ", imp:"นำเข้างาน", impHelp:"วางข้อความของวันนั้นจาก booking sheet", impBtn:"นำเข้า", schedule:"งาน", reports:"รายงาน", logout:"ออกจากระบบ", close:"ปิด", undo:"ยกเลิก", thinking:"กำลังคิด", all:"งานเสร็จหมดแล้ว ขอบคุณมาก!", stops:"ที่", min:"นาที", readAloud:"อ่านออกเสียง" },
+  en: { impDate:"Date", delDay:"Delete this day", delConfirm:" — delete this day's schedule?", impTo:" — import to this date", login:"Log in", email:"Email", send:"Send login link", sent:"Check your email and open the link.", today:"What's on today?", from:"Where do you start from?", making:"Making the map", noSched:"No schedule for this day yet.", arrive:"ARRIVED", finish:"DONE", report:"Report", reported:"Reported", talk:"Tap the mic and speak", typing:"or type", sendBtn:"Send", save:"Save", saved:"Saved", next:"Next", last:"Last visit", equip:"Aircon", parking:"Parking", guard:"Guardhouse", notes:"Notes", imp:"Import schedule", impHelp:"Paste that day's cell from the booking sheet.", impBtn:"Import", schedule:"Schedule", reports:"Reports", logout:"Log out", close:"Close", undo:"Undo", thinking:"Thinking", all:"All jobs done. Thank you!", stops:"stops", min:"min", readAloud:"Read aloud" },
 };
 const SPEECH = { ja:"ja-JP", ms:"ms-MY", th:"th-TH", en:"en-MY" };
 let L = localStorage.getItem("kc_lang") || "en";
@@ -163,7 +163,7 @@ function render() {
       <button data-tab="reports" class="${state.tab==="reports"?"on":""}">${t("reports")}</button>
     </div>` : "";
   const dayPick = `<div class="row" style="margin-bottom:12px">
-      <input type="date" id="day" value="${state.day}" style="width:auto">
+      <input type="date" id="day" value="${state.day}" style="width:auto" class="${state.tab === "import" ? "hide" : ""}">
       <button class="ghost" id="lo" style="margin-left:auto">${t("logout")}</button></div>`;
   let body = "";
   if (state.tab === "import") body = renderImport();
@@ -199,7 +199,8 @@ function renderSchedule() {
       <div id="mapWrap" style="margin-top:10px">${mapHtml}</div>
     </div>
     ${allDone ? `<div class="card" style="text-align:center">✅ ${t("all")}</div>` : ""}
-    ${items}`;
+    ${items}
+    ${state.me.member.role === "owner" && d.items.every((i) => i.status === "planned") ? `<button class="ghost big" id="delDay" style="color:#c5221f">🗑 ${t("delDay")}</button>` : ""}`;
 }
 
 function legsText(legs) {
@@ -242,6 +243,11 @@ function bindSchedule() {
   };
   document.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => makeMap(+b.dataset.sp));
   const sd = $("#speakDay"); if (sd) sd.onclick = speakDay;
+  const dd = $("#delDay"); if (dd) dd.onclick = async () => {
+    if (!confirm(state.day + t("delConfirm"))) return;
+    try { await api("delete_day"); } catch (e) { alert(e.message); }
+    await loadDay();
+  };
   document.querySelectorAll("[data-arrive]").forEach((b) => b.onclick = () => act("arrive", +b.dataset.arrive));
   document.querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => act("undo", +b.dataset.undo));
   document.querySelectorAll("[data-finish]").forEach((b) => b.onclick = async () => { await act("finish", +b.dataset.finish, false); openReport(+b.dataset.finish); });
@@ -335,8 +341,12 @@ function openReport(itemId) {
 }
 
 // ---------- オーナー：予定の取り込み ----------
+function tomorrowOf(d) { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
 function renderImport() {
+  if (!state.impDay) state.impDay = tomorrowOf(state.me.today);
   return `<div class="card">
+    <label class="muted">${t("impDate")}</label>
+    <input type="date" id="impDay" value="${state.impDay}" style="font-size:20px;font-weight:700;margin-bottom:10px">
     <p class="muted" style="margin-top:0">${t("impHelp")}</p>
     <textarea id="impText" placeholder="Tan Ju Lin / 012-...&#10;9:00am normal service 2 units&#10;38-13A Southplace ..."></textarea>
     <div style="height:10px"></div>
@@ -345,11 +355,14 @@ function renderImport() {
 }
 function bindImport() {
   const b = $("#impBtn"); if (!b) return;
+  $("#impDay").onchange = (e) => { state.impDay = e.target.value; };
   b.onclick = async () => {
     const text = $("#impText").value.trim(); if (!text) return;
     b.disabled = true; $("#impMsg").innerHTML = `<span class="spin">${t("thinking")}</span>`;
     try {
-      const out = await api("import_day", { text });
+      if (!confirm(state.impDay + t("impTo"))) { b.disabled = false; $("#impMsg").textContent = ""; return; }
+      const out = await api("import_day", { text, day: state.impDay });
+      state.day = state.impDay; state.impDay = null;
       $("#impMsg").textContent = `✓ ${out.count} ${t("stops")}` + (out.day_notes?.length ? ` · ${out.day_notes.join(" / ")}` : "");
       await loadDay(); state.tab = "sched"; render();
     } catch (e) { $("#impMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; b.disabled = false; }
