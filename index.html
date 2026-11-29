@@ -1,3 +1,381 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kcool</title></head>
-<body style="font-family:sans-serif;padding:2rem"><h1>Kcool</h1><p>準備中 / Sedang disediakan / กำลังเตรียม</p></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kcool</title>
+<style>
+  :root { --ink:#1d2329; --sub:#5f6b76; --line:#e3e7eb; --bg:#f5f7f9; --brand:#0b6bcb; --ok:#188038; --warn:#c5221f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Noto Sans JP", sans-serif; color:var(--ink); background:var(--bg); font-size:16px; }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:10px 14px; display:flex; align-items:center; gap:10px; }
+  header b { font-size:18px; letter-spacing:.5px; }
+  header .who { margin-left:auto; color:var(--sub); font-size:13px; }
+  select, input, textarea, button { font:inherit; }
+  main { max-width:640px; margin:0 auto; padding:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button { border:0; border-radius:12px; padding:12px 16px; background:var(--brand); color:#fff; font-weight:600; cursor:pointer; }
+  button.ghost { background:#eef3f8; color:var(--brand); }
+  button.ok { background:var(--ok); }
+  button.big { width:100%; padding:16px; font-size:18px; }
+  button:disabled { opacity:.5; }
+  input, textarea, select { border:1px solid var(--line); border-radius:10px; padding:10px; background:#fff; width:100%; }
+  textarea { min-height:160px; }
+  .muted { color:var(--sub); font-size:14px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tabs button { flex:1; background:#fff; color:var(--sub); border:1px solid var(--line); padding:10px; }
+  .tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .stop h3 { margin:0 0 4px; font-size:17px; }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:#eef3f8; color:var(--brand); margin-right:4px; }
+  .badge.new { background:#fdecea; color:var(--warn); }
+  .badge.done { background:#e6f4ea; color:var(--ok); }
+  .badge.arrived { background:#fef7e0; color:#b06000; }
+  .letter { display:inline-flex; width:26px; height:26px; border-radius:50%; background:#d93025; color:#fff; align-items:center; justify-content:center; font-weight:700; font-size:14px; margin-right:6px; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--brand); font-size:14px; }
+  .kv { font-size:14px; margin:4px 0; } .kv span { color:var(--sub); }
+  img.map { width:100%; border-radius:12px; border:1px solid var(--line); display:block; }
+  .chat { display:flex; flex-direction:column; gap:8px; max-height:45vh; overflow:auto; margin:10px 0; }
+  .bub { padding:10px 12px; border-radius:14px; max-width:85%; white-space:pre-wrap; }
+  .bub.me { align-self:flex-end; background:var(--brand); color:#fff; }
+  .bub.ai { align-self:flex-start; background:#eef3f8; }
+  .mic { width:84px; height:84px; border-radius:50%; font-size:34px; padding:0; }
+  .mic.rec { background:var(--warn); animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { transform:scale(1.06); } }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; z-index:10; }
+  .sheet .panel { position:absolute; left:0; right:0; bottom:0; max-height:92vh; overflow:auto; background:#fff; border-radius:18px 18px 0 0; padding:16px; max-width:640px; margin:0 auto; }
+  .hide { display:none !important; }
+  .err { color:var(--warn); font-size:14px; white-space:pre-wrap; }
+  .spin::after { content:"…"; animation:dots 1s steps(3) infinite; }
+</style>
+</head>
+<body>
+<header>
+  <b>Kcool</b>
+  <select id="lang" style="width:auto;padding:6px"></select>
+  <span class="who" id="who"></span>
+</header>
+<main id="app"><p class="muted">…</p></main>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const sb = createClient("https://wehpvihjwxktuoflkvzn.supabase.co", "sb_publishable_o0eYxsfLiFqHH4vZUfYG4g__wFx1aco");
+
+// ---------- 画面の文字（4言語） ----------
+const T = {
+  ja: { login:"ログイン", email:"メールアドレス", send:"ログインリンクを送る", sent:"メールを確認して、リンクを開いてください。", today:"今日の予定は？", from:"どこから出発しますか？", making:"地図を作っています", noSched:"この日の予定はまだありません。", arrive:"到着", finish:"作業終了", report:"報告する", reported:"報告済み", talk:"マイクを押して話してください", typing:"または文字で入力", sendBtn:"送る", save:"保存する", saved:"保存しました", next:"次は", last:"前回", equip:"エアコン", parking:"駐車場", guard:"ガードハウス", notes:"メモ", imp:"予定を取り込む", impHelp:"予約シートのその日のセルをそのまま貼り付けてください。", impBtn:"取り込む", schedule:"予定", reports:"報告一覧", logout:"ログアウト", close:"閉じる", undo:"取り消し", thinking:"考えています", all:"全部終わりました。お疲れさまでした！", stops:"件", min:"分", readAloud:"読み上げ" },
+  ms: { login:"Log masuk", email:"E-mel", send:"Hantar pautan log masuk", sent:"Sila semak e-mel dan buka pautan.", today:"Jadual hari ini?", from:"Mula dari mana?", making:"Sedang buat peta", noSched:"Tiada jadual untuk hari ini lagi.", arrive:"SAMPAI", finish:"SELESAI", report:"Lapor", reported:"Sudah lapor", talk:"Tekan mikrofon dan bercakap", typing:"atau taip", sendBtn:"Hantar", save:"Simpan", saved:"Sudah disimpan", next:"Seterusnya", last:"Kali lepas", equip:"Aircond", parking:"Parking", guard:"Pondok guard", notes:"Nota", imp:"Import jadual", impHelp:"Tampal sel hari itu dari booking sheet.", impBtn:"Import", schedule:"Jadual", reports:"Laporan", logout:"Log keluar", close:"Tutup", undo:"Batal", thinking:"Sedang fikir", all:"Semua kerja selesai. Terima kasih!", stops:"tempat", min:"minit", readAloud:"Baca" },
+  th: { login:"เข้าสู่ระบบ", email:"อีเมล", send:"ส่งลิงก์เข้าสู่ระบบ", sent:"กรุณาเช็กอีเมลแล้วเปิดลิงก์", today:"วันนี้มีงานอะไรบ้าง?", from:"เริ่มออกจากที่ไหน?", making:"กำลังทำแผนที่", noSched:"ยังไม่มีงานของวันนี้", arrive:"ถึงแล้ว", finish:"เสร็จงาน", report:"รายงาน", reported:"รายงานแล้ว", talk:"กดไมค์แล้วพูดได้เลย", typing:"หรือพิมพ์", sendBtn:"ส่ง", save:"บันทึก", saved:"บันทึกแล้ว", next:"ต่อไป", last:"ครั้งก่อน", equip:"แอร์", parking:"ที่จอดรถ", guard:"ป้อมยาม", notes:"หมายเหตุ", imp:"นำเข้างาน", impHelp:"วางข้อความของวันนั้นจาก booking sheet", impBtn:"นำเข้า", schedule:"งาน", reports:"รายงาน", logout:"ออกจากระบบ", close:"ปิด", undo:"ยกเลิก", thinking:"กำลังคิด", all:"งานเสร็จหมดแล้ว ขอบคุณมาก!", stops:"ที่", min:"นาที", readAloud:"อ่านออกเสียง" },
+  en: { login:"Log in", email:"Email", send:"Send login link", sent:"Check your email and open the link.", today:"What's on today?", from:"Where do you start from?", making:"Making the map", noSched:"No schedule for this day yet.", arrive:"ARRIVED", finish:"DONE", report:"Report", reported:"Reported", talk:"Tap the mic and speak", typing:"or type", sendBtn:"Send", save:"Save", saved:"Saved", next:"Next", last:"Last visit", equip:"Aircon", parking:"Parking", guard:"Guardhouse", notes:"Notes", imp:"Import schedule", impHelp:"Paste that day's cell from the booking sheet.", impBtn:"Import", schedule:"Schedule", reports:"Reports", logout:"Log out", close:"Close", undo:"Undo", thinking:"Thinking", all:"All jobs done. Thank you!", stops:"stops", min:"min", readAloud:"Read aloud" },
+};
+const SPEECH = { ja:"ja-JP", ms:"ms-MY", th:"th-TH", en:"en-MY" };
+let L = localStorage.getItem("kc_lang") || "en";
+const t = (k) => (T[L] || T.en)[k] || k;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+const langSel = $("#lang");
+langSel.innerHTML = [["ja","日本語"],["ms","Melayu"],["th","ไทย"],["en","English"]].map(([v,n]) => `<option value="${v}">${n}</option>`).join("");
+langSel.onchange = () => { L = langSel.value; localStorage.setItem("kc_lang", L); render(); };
+
+async function api(action, body = {}) {
+  const { data, error } = await sb.functions.invoke("app", { body: { action, day: state.day, ...body } });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch (_) {}
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ---------- 読み上げ ----------
+function speak(text) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = SPEECH[L];
+    const v = speechSynthesis.getVoices().find((v) => v.lang.replace("_","-").startsWith(SPEECH[L].slice(0,2)));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+// ---------- 状態 ----------
+const state = { me:null, day:null, tab:"sched", data:null, busy:false, err:"" };
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return renderLogin();
+  try {
+    const me = await api("me");
+    state.me = me;
+    if (!localStorage.getItem("kc_lang")) { L = me.member.language; }
+    state.day = state.day || me.today;
+    $("#who").textContent = me.member.name;
+    await loadDay();
+  } catch (e) {
+    $("#app").innerHTML = `<div class="card err">${esc(e.message)}</div><button class="ghost" id="lo">${t("logout")}</button>`;
+    $("#lo").onclick = logout;
+  }
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && !state.me) boot(); });
+
+async function logout() { await sb.auth.signOut(); state.me = null; location.reload(); }
+
+function renderLogin() {
+  langSel.value = L;
+  $("#app").innerHTML = `
+    <div class="card">
+      <h2 style="margin-top:0">${t("login")}</h2>
+      <label class="muted">${t("email")}</label>
+      <input id="em" type="email" autocomplete="email" inputmode="email">
+      <div style="height:10px"></div>
+      <button class="big" id="go">${t("send")}</button>
+      <p class="muted" id="msg"></p>
+    </div>`;
+  $("#go").onclick = async () => {
+    const email = $("#em").value.trim(); if (!email) return;
+    $("#go").disabled = true;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser:false, emailRedirectTo: location.origin + "/" } });
+    $("#msg").textContent = error ? error.message : t("sent");
+    $("#go").disabled = false;
+  };
+}
+
+async function loadDay() {
+  state.err = "";
+  try { state.data = await api("day"); } catch (e) { state.err = e.message; }
+  render();
+}
+
+// ---------- メイン画面 ----------
+function render() {
+  langSel.value = L;
+  if (!state.me) return renderLogin();
+  const owner = state.me.member.role === "owner";
+  const tabs = owner ? `
+    <div class="tabs">
+      <button data-tab="sched" class="${state.tab==="sched"?"on":""}">${t("schedule")}</button>
+      <button data-tab="import" class="${state.tab==="import"?"on":""}">${t("imp")}</button>
+      <button data-tab="reports" class="${state.tab==="reports"?"on":""}">${t("reports")}</button>
+    </div>` : "";
+  const dayPick = `<div class="row" style="margin-bottom:12px">
+      <input type="date" id="day" value="${state.day}" style="width:auto">
+      <button class="ghost" id="lo" style="margin-left:auto">${t("logout")}</button></div>`;
+  let body = "";
+  if (state.tab === "import") body = renderImport();
+  else if (state.tab === "reports") body = `<div id="replist"><p class="muted spin">${t("thinking")}</p></div>`;
+  else body = renderSchedule();
+  $("#app").innerHTML = tabs + dayPick + (state.err ? `<div class="card err">${esc(state.err)}</div>` : "") + body;
+  document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { state.tab = b.dataset.tab; render(); if (state.tab==="reports") loadReports(); });
+  $("#day").onchange = (e) => { state.day = e.target.value; loadDay(); };
+  $("#lo").onclick = logout;
+  bindSchedule();
+  bindImport();
+}
+
+function renderSchedule() {
+  const d = state.data;
+  if (!d || !d.schedule) return `<div class="card muted">${t("noSched")}</div>`;
+  const sps = state.me.start_points || [];
+  const mapHtml = d.map?.url
+    ? `<img class="map" src="${esc(d.map.url)}" alt="map"><div class="row" style="margin-top:8px"><button class="ghost" id="speakDay">🔊 ${t("readAloud")}</button><span class="muted">${legsText(d.map.legs)}</span></div>`
+    : "";
+  const startBtns = sps.map((s) => `<button class="ghost" data-sp="${s.id}">${esc(s.name)}</button>`).join("");
+  const letterOf = {};
+  (d.map?.legs?.stops || []).forEach((s) => (s.seqs || []).forEach((q) => letterOf[q] = s.label));
+  const items = d.items.map((it) => stopCard(it, letterOf[it.seq])).join("");
+  const allDone = d.items.length && d.items.every((i) => i.status === "done" || i.status === "cancelled");
+  return `
+    <div class="card">
+      <button class="big" id="todayBtn">🗺️ ${t("today")}</button>
+      <div id="spWrap" class="${d.map?.url ? "hide" : ""}" style="margin-top:10px">
+        <p class="muted" style="margin:0 0 6px">${t("from")}</p>
+        <div class="row">${startBtns}</div>
+      </div>
+      <div id="mapWrap" style="margin-top:10px">${mapHtml}</div>
+    </div>
+    ${allDone ? `<div class="card" style="text-align:center">✅ ${t("all")}</div>` : ""}
+    ${items}`;
+}
+
+function legsText(legs) {
+  if (!legs?.legs?.length) return "";
+  return legs.legs.map((l, i) => `${i+1}: ${l.min === l.max ? l.min : l.min + "-" + l.max} ${t("min")}`).join(" · ");
+}
+
+function stopCard(it, letter) {
+  const where = [it.unit?.unit_no, it.building?.short_name || it.building?.name].filter(Boolean).join(" ") || it.address_raw || "";
+  const st = it.status;
+  const badge = st === "done" ? `<span class="badge done">✓ ${t("reported")}</span>` : st === "arrived" ? `<span class="badge arrived">${t("arrive")}</span>` : "";
+  const last = it.last ? `<div class="kv"><span>${t("last")}:</span> ${esc(it.last.visit_date)} · ${esc(it.last.work_type || it.last.schedule_task || "")}${it.last.amount_rm != null ? " · RM" + esc(it.last.amount_rm) : ""}${it.last.remarks ? "<br>" + esc(it.last.remarks) : ""}</div>` : "";
+  const eq = (it.equipment || []).length ? `<div class="kv"><span>${t("equip")}:</span><br>${it.equipment.map((e) => esc([e.location, e.brand, e.model, e.hp, e.gas, e.notes].filter(Boolean).join(" / "))).join("<br>")}</div>` : "";
+  const b = it.building || {};
+  const bInfo = [b.visitor_parking || b.parking ? `<div class="kv"><span>${t("parking")}:</span> ${esc([b.visitor_parking, b.parking].filter(Boolean).join(" / "))}</div>` : "", b.guardhouse ? `<div class="kv"><span>${t("guard")}:</span> ${esc(b.guardhouse)}</div>` : ""].join("");
+  const custNote = it.customer?.notes ? `<div class="kv"><span>${t("notes")}:</span> ${esc(it.customer.notes)}</div>` : "";
+  const more = last + eq + bInfo + custNote;
+  let btns = "";
+  if (st === "planned") btns = `<button data-arrive="${it.id}">${t("arrive")}</button>`;
+  if (st === "arrived") btns = `<button class="ok" data-finish="${it.id}">${t("finish")}</button> <button class="ghost" data-undo="${it.id}">${t("undo")}</button>`;
+  if (st === "done") btns = `<span class="muted">${esc(summaryOf(it.report))}</span>`;
+  return `
+    <div class="card stop">
+      <h3>${letter ? `<span class="letter">${letter}</span>` : ""}${esc((it.appt_time || "").slice(0,5))} ${esc(it.customer?.name || it.name_raw || "")}</h3>
+      <div>${it.is_new ? `<span class="badge new">NEW</span>` : ""}${badge}<span class="muted">${esc(where)}</span></div>
+      <div class="kv" style="margin-top:6px">${esc(it.task_raw || "")}</div>
+      ${it.notes_raw ? `<div class="kv muted">${esc(it.notes_raw)}</div>` : ""}
+      ${more ? `<details><summary>${t("last")} / ${t("equip")} / ${t("parking")}</summary>${more}</details>` : ""}
+      <div class="row" style="margin-top:10px">${btns}</div>
+    </div>`;
+}
+function summaryOf(r) { if (!r) return ""; return (L === "ja" ? r.summary_ja : L === "th" ? r.summary_th : r.summary_ms) || r.summary_ja || ""; }
+
+function bindSchedule() {
+  const tb = $("#todayBtn"); if (!tb) return;
+  tb.onclick = () => {
+    const d = state.data;
+    if (d.map?.url) { speakDay(); $("#spWrap").classList.toggle("hide"); }
+    else { $("#spWrap").classList.remove("hide"); speak(t("from")); }
+  };
+  document.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => makeMap(+b.dataset.sp));
+  const sd = $("#speakDay"); if (sd) sd.onclick = speakDay;
+  document.querySelectorAll("[data-arrive]").forEach((b) => b.onclick = () => act("arrive", +b.dataset.arrive));
+  document.querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => act("undo", +b.dataset.undo));
+  document.querySelectorAll("[data-finish]").forEach((b) => b.onclick = async () => { await act("finish", +b.dataset.finish, false); openReport(+b.dataset.finish); });
+}
+
+async function act(action, id, reload = true) {
+  try { await api(action, { item_id: id }); } catch (e) { alert(e.message); }
+  if (reload) await loadDay();
+}
+
+async function makeMap(spId) {
+  $("#mapWrap").innerHTML = `<p class="muted spin">${t("making")}</p>`;
+  document.querySelectorAll("[data-sp]").forEach((b) => b.disabled = true);
+  try { await api("make_map", { start_point_id: spId }); await loadDay(); speakDay(); }
+  catch (e) { $("#mapWrap").innerHTML = `<p class="err">${esc(e.message)}</p>`; document.querySelectorAll("[data-sp]").forEach((b) => b.disabled = false); }
+}
+
+function speakDay() {
+  const d = state.data; if (!d) return;
+  const items = d.items.filter((i) => i.status !== "cancelled");
+  const parts = items.map((i) => `${(i.appt_time || "").slice(0,5)}, ${i.building?.short_name || i.address_raw || ""}`);
+  speak(`${items.length} ${t("stops")}. ` + parts.join(". ") + (d.map?.legs ? ". " + legsText(d.map.legs) : ""));
+}
+
+// ---------- 音声報告 ----------
+let rec = null;
+function openReport(itemId) {
+  const it = state.data.items.find((i) => i.id === itemId);
+  const r = { itemId, reportId: null, msgs: [], done: false, confirm: "" };
+  $("#sheet").style.display = "block";
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const draw = () => {
+    $("#panel").innerHTML = `
+      <div class="row"><b>${esc(it.customer?.name || it.name_raw)}</b><button class="ghost" id="cl" style="margin-left:auto">${t("close")}</button></div>
+      <div class="chat" id="chat">${r.msgs.map((m) => `<div class="bub ${m.who}">${esc(m.text)}</div>`).join("")}</div>
+      ${r.done ? `<div class="card" style="background:#e6f4ea">${esc(r.confirm)}</div><button class="big ok" id="sv">💾 ${t("save")}</button>` : ""}
+      <div style="text-align:center;margin:12px 0">
+        ${SR ? `<button class="mic" id="mic">🎤</button><div class="muted" style="margin-top:6px">${t("talk")}</div>` : ""}
+      </div>
+      <div class="row"><input id="tx" placeholder="${t("typing")}" style="flex:1"><button id="snd">${t("sendBtn")}</button></div>
+      <p class="err" id="rerr"></p>`;
+    const chat = $("#chat"); chat.scrollTop = chat.scrollHeight;
+    $("#cl").onclick = () => { stopRec(); $("#sheet").style.display = "none"; loadDay(); };
+    $("#snd").onclick = () => { const v = $("#tx").value.trim(); if (v) send(v); };
+    $("#tx").onkeydown = (e) => { if (e.key === "Enter") $("#snd").click(); };
+    if ($("#mic")) $("#mic").onclick = toggleRec;
+    if ($("#sv")) $("#sv").onclick = save;
+  };
+  const send = async (text) => {
+    r.msgs.push({ who:"me", text }); r.msgs.push({ who:"ai", text:"…" }); draw();
+    try {
+      const out = await api("report_turn", { item_id: itemId, text });
+      r.msgs.pop();
+      r.reportId = out.report_id; r.done = out.done; r.confirm = out.confirm;
+      const say = out.done ? out.confirm : out.question;
+      if (say) { r.msgs.push({ who:"ai", text: say }); speak(say); }
+    } catch (e) { r.msgs.pop(); draw(); $("#rerr").textContent = e.message; return; }
+    draw();
+  };
+  const save = async () => {
+    $("#sv").disabled = true;
+    try {
+      await api("report_save", { report_id: r.reportId });
+      stopRec(); $("#sheet").style.display = "none";
+      await loadDay();
+      const next = state.data.items.find((i) => i.status === "planned");
+      const msg = t("saved") + (next ? `. ${t("next")}: ${(next.appt_time || "").slice(0,5)} ${next.building?.short_name || next.address_raw || ""}` : `. ${t("all")}`);
+      speak(msg);
+    } catch (e) { $("#rerr").textContent = e.message; $("#sv").disabled = false; }
+  };
+  function stopRec() { try { rec && rec.stop(); } catch (_) {} rec = null; }
+  function toggleRec() {
+    if (rec) return stopRec();
+    speechSynthesis.cancel();
+    rec = new SR(); rec.lang = SPEECH[L]; rec.interimResults = true; rec.continuous = true;
+    let finalText = "";
+    rec.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
+        else interim += e.results[i][0].transcript;
+      }
+      $("#tx").value = (finalText + interim).trim();
+    };
+    rec.onend = () => { $("#mic")?.classList.remove("rec"); rec = null; const v = $("#tx").value.trim(); if (v) send(v); };
+    rec.onerror = (e) => { $("#rerr").textContent = "mic: " + e.error; };
+    rec.start(); $("#mic").classList.add("rec");
+  }
+  r.msgs.push({ who:"ai", text: t("talk") });
+  draw();
+}
+
+// ---------- オーナー：予定の取り込み ----------
+function renderImport() {
+  return `<div class="card">
+    <p class="muted" style="margin-top:0">${t("impHelp")}</p>
+    <textarea id="impText" placeholder="Tan Ju Lin / 012-...&#10;9:00am normal service 2 units&#10;38-13A Southplace ..."></textarea>
+    <div style="height:10px"></div>
+    <button class="big" id="impBtn">${t("impBtn")}</button>
+    <p class="muted" id="impMsg"></p></div>`;
+}
+function bindImport() {
+  const b = $("#impBtn"); if (!b) return;
+  b.onclick = async () => {
+    const text = $("#impText").value.trim(); if (!text) return;
+    b.disabled = true; $("#impMsg").innerHTML = `<span class="spin">${t("thinking")}</span>`;
+    try {
+      const out = await api("import_day", { text });
+      $("#impMsg").textContent = `✓ ${out.count} ${t("stops")}` + (out.day_notes?.length ? ` · ${out.day_notes.join(" / ")}` : "");
+      await loadDay(); state.tab = "sched"; render();
+    } catch (e) { $("#impMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; b.disabled = false; }
+  };
+}
+
+// ---------- オーナー：報告一覧 ----------
+async function loadReports() {
+  try {
+    const { reports } = await api("reports_list");
+    $("#replist").innerHTML = reports.length ? reports.map((r) => {
+      const si = r.schedule_items || {};
+      const v = r.structured?.visit || {};
+      return `<div class="card">
+        <div class="row"><b>${esc(si.day_schedules?.day || "")} ${esc((si.appt_time || "").slice(0,5))} ${esc(si.name_raw || "")}</b>
+        <span class="badge ${r.status === "saved" ? "done" : ""}" style="margin-left:auto">${esc(r.status)}</span></div>
+        <div class="muted">${esc(r.members?.display_name || "")} · ${esc(si.address_raw || "")}</div>
+        <p style="margin:8px 0">${esc(summaryOf(r) || r.summary_ja || "")}</p>
+        <div class="kv">${v.amount_rm != null ? "RM" + esc(v.amount_rm) : ""} ${esc(v.payment || "")} ${esc(v.work_type || "")}</div>
+      </div>`;
+    }).join("") : `<div class="card muted">-</div>`;
+  } catch (e) { $("#replist").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+}
+
+speechSynthesis?.getVoices();
+boot();
+</script>
+</body>
+</html>
