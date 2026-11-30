@@ -325,7 +325,7 @@ function openReport(itemId) {
       r.reportId = out.report_id; r.done = out.done; r.confirm = out.confirm;
       const say = out.done ? out.confirm : out.question;
       if (say) { r.msgs.push({ who:"ai", text: say }); speak(say); }
-    } catch (e) { r.msgs.pop(); draw(); $("#rerr").textContent = e.message; return; }
+    } catch (e) { r.msgs.pop(); r.msgs.pop(); draw(); $("#tx").value = text; $("#rerr").textContent = e.message; return; }
     draw();
   };
   const save = async () => {
