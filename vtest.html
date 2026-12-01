@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"></head><body>
+<p id="m">vtest</p><video id="v" controls playsinline style="width:300px"></video>
+<script type="module">
+const mk = (col, txt) => { const c = document.createElement("canvas"); c.width = 1200; c.height = 900; const g = c.getContext("2d"); g.fillStyle = col; g.fillRect(0,0,1200,900); g.fillStyle="#fff"; g.font="bold 120px sans-serif"; g.fillText(txt, 100, 450); return c.toDataURL("image/jpeg", .85); };
+window.runTest = async () => {
+  const { makeReportVideo } = await import("./reportvideo.js?v=" + Date.now());
+  const script = { lang: "ja", title: "エアコンクリーニング 作業報告", subtitle: "TEST TARO 様 · 2026-12-02 · Test Residence",
+    captions: [{ media_id: 1, text: "送風ファンに黒カビがびっしり付着していました" }, { media_id: 2, text: "高圧洗浄で汚れを落としました" }],
+    work: ["ノーマルクリーニング 3台", "水漏れ修理 1台"], advice: ["室外機の汚れが強いため、次回は洗浄をおすすめします"], closing: "ご利用ありがとうございました。",
+    media: [{ id: 1, url: mk("#5a4a3a", "BEFORE"), phase: "before", dirt: 4 }, { id: 2, url: mk("#2a6a9a", "AFTER"), phase: "after" }] };
+  const t0 = performance.now();
+  const blob = await makeReportVideo(script, (s, i, n) => document.getElementById("m").textContent = s + " " + i + "/" + n);
+  document.getElementById("v").src = URL.createObjectURL(blob);
+  return { type: blob.type, size: blob.size, ms: Math.round(performance.now() - t0) };
+};
+</script></body></html>
