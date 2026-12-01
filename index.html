@@ -32,6 +32,12 @@
   .badge.new { background:#fdecea; color:var(--warn); }
   .badge.done { background:#e6f4ea; color:var(--ok); }
   .badge.arrived { background:#fef7e0; color:#b06000; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .thumb { position:relative; width:84px; height:84px; border-radius:10px; overflow:hidden; border:2px solid #f57c00; background:#fff; padding:0; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb .x { position:absolute; top:0; right:0; background:rgba(0,0,0,.6); color:#fff; font-size:14px; padding:0 6px; border-radius:0 0 0 8px; }
+  #viewer { position:fixed; inset:0; background:#000; z-index:20; display:none; align-items:center; justify-content:center; }
+  #viewer img { max-width:100%; max-height:100%; object-fit:contain; background:#fff; }
   .appt { font-size:22px; font-weight:800; color:#fff; background:#f57c00; padding:2px 10px; border-radius:8px; letter-spacing:.5px; }
   .letter { display:inline-flex; width:26px; height:26px; border-radius:50%; background:#d93025; color:#fff; align-items:center; justify-content:center; font-weight:700; font-size:14px; margin-right:6px; }
   details { margin-top:8px; } summary { cursor:pointer; color:var(--brand); font-size:14px; }
@@ -59,6 +65,7 @@
 </header>
 <main id="app"><p class="muted">…</p></main>
 
+<div id="viewer"><img alt=""></div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 
 <script type="module">
@@ -67,10 +74,10 @@ const sb = createClient("https://wehpvihjwxktuoflkvzn.supabase.co", "sb_publisha
 
 // ---------- 画面の文字（4言語） ----------
 const T = {
-  ja: { saveNow:"ここまでの内容で保存する", draftHint:"前回の途中の報告があります。続けて話すか、このまま保存できます。", syncBtn:"スプレッドシートから取得（今日から7日分）", syncHelp:"予定表（Googleスプレッドシート）を読みに行き、変わった日だけ取り込み直します。予定の画面を開いたときも自動で確認します。", manual:"手で貼り付けて取り込む", st_imported:"取り込みました", st_same:"変更なし", st_empty:"予定なし", st_started:"作業が始まっているので上書きしません", st_error:"エラー", st_recent:"確認済み", impDate:"取り込む日", delDay:"この日の予定を消す", delConfirm:"の予定を消しますか？", impTo:"に取り込みます", login:"ログイン", email:"メールアドレス", send:"ログインリンクを送る", sent:"メールを確認して、リンクを開いてください。", today:"今日の予定は？", from:"車はどこから出発しますか？", making:"地図を作っています", noSched:"この日の予定はまだありません。", arrive:"到着", finish:"作業終了", report:"報告する", reported:"報告済み", talk:"マイクを押して話してください", typing:"または文字で入力", sendBtn:"送る", save:"保存する", saved:"保存しました", next:"次は", last:"前回", equip:"エアコン", parking:"駐車場", guard:"ガードハウス", notes:"メモ", imp:"予定を取り込む", impHelp:"予約シートのその日のセルをそのまま貼り付けてください。", impBtn:"取り込む", schedule:"予定", reports:"報告一覧", logout:"ログアウト", close:"閉じる", undo:"取り消し", thinking:"考えています", all:"全部終わりました。お疲れさまでした！", stops:"件", min:"分", readAloud:"読み上げ" },
-  ms: { saveNow:"Simpan setakat ini", draftHint:"Ada laporan yang belum siap. Teruskan bercakap atau simpan sekarang.", syncBtn:"Ambil dari spreadsheet (7 hari)", syncHelp:"Baca booking sheet dan kemas kini hari yang berubah.", manual:"Tampal sendiri", st_imported:"Diimport", st_same:"Tiada perubahan", st_empty:"Tiada jadual", st_started:"Kerja sudah mula — tidak ditukar", st_error:"Ralat", st_recent:"Sudah disemak", impDate:"Tarikh", delDay:"Padam jadual hari ini", delConfirm:" — padam jadual?", impTo:" — import ke tarikh ini", login:"Log masuk", email:"E-mel", send:"Hantar pautan log masuk", sent:"Sila semak e-mel dan buka pautan.", today:"Jadual hari ini?", from:"Kereta bertolak dari mana?", making:"Sedang buat peta", noSched:"Tiada jadual untuk hari ini lagi.", arrive:"SAMPAI", finish:"SELESAI", report:"Lapor", reported:"Sudah lapor", talk:"Tekan mikrofon dan bercakap", typing:"atau taip", sendBtn:"Hantar", save:"Simpan", saved:"Sudah disimpan", next:"Seterusnya", last:"Kali lepas", equip:"Aircond", parking:"Parking", guard:"Pondok guard", notes:"Nota", imp:"Import jadual", impHelp:"Tampal sel hari itu dari booking sheet.", impBtn:"Import", schedule:"Jadual", reports:"Laporan", logout:"Log keluar", close:"Tutup", undo:"Batal", thinking:"Sedang fikir", all:"Semua kerja selesai. Terima kasih!", stops:"tempat", min:"minit", readAloud:"Baca" },
-  th: { saveNow:"บันทึกเท่าที่มี", draftHint:"มีรายงานที่ยังไม่เสร็จ พูดต่อหรือบันทึกได้เลย", syncBtn:"ดึงจากสเปรดชีต (7 วัน)", syncHelp:"อ่าน booking sheet แล้วอัปเดตเฉพาะวันที่เปลี่ยน", manual:"วางข้อความเอง", st_imported:"นำเข้าแล้ว", st_same:"ไม่มีการเปลี่ยนแปลง", st_empty:"ไม่มีงาน", st_started:"เริ่มงานแล้ว จึงไม่เขียนทับ", st_error:"ผิดพลาด", st_recent:"ตรวจแล้ว", impDate:"วันที่", delDay:"ลบงานของวันนี้", delConfirm:" — ลบงานของวันนี้?", impTo:" — นำเข้าวันนี้", login:"เข้าสู่ระบบ", email:"อีเมล", send:"ส่งลิงก์เข้าสู่ระบบ", sent:"กรุณาเช็กอีเมลแล้วเปิดลิงก์", today:"วันนี้มีงานอะไรบ้าง?", from:"รถออกจากที่ไหน?", making:"กำลังทำแผนที่", noSched:"ยังไม่มีงานของวันนี้", arrive:"ถึงแล้ว", finish:"เสร็จงาน", report:"รายงาน", reported:"รายงานแล้ว", talk:"กดไมค์แล้วพูดได้เลย", typing:"หรือพิมพ์", sendBtn:"ส่ง", save:"บันทึก", saved:"บันทึกแล้ว", next:"ต่อไป", last:"ครั้งก่อน", equip:"แอร์", parking:"ที่จอดรถ", guard:"ป้อมยาม", notes:"หมายเหตุ", imp:"นำเข้างาน", impHelp:"วางข้อความของวันนั้นจาก booking sheet", impBtn:"นำเข้า", schedule:"งาน", reports:"รายงาน", logout:"ออกจากระบบ", close:"ปิด", undo:"ยกเลิก", thinking:"กำลังคิด", all:"งานเสร็จหมดแล้ว ขอบคุณมาก!", stops:"ที่", min:"นาที", readAloud:"อ่านออกเสียง" },
-  en: { saveNow:"Save what I have so far", draftHint:"There is an unfinished report. Keep talking or save it now.", syncBtn:"Get from spreadsheet (next 7 days)", syncHelp:"Reads the booking sheet and re-imports only days that changed. Also checked automatically when a day is opened.", manual:"Paste manually", st_imported:"Imported", st_same:"No change", st_empty:"No schedule", st_started:"Work already started — not overwritten", st_error:"Error", st_recent:"Checked", impDate:"Date", delDay:"Delete this day", delConfirm:" — delete this day's schedule?", impTo:" — import to this date", login:"Log in", email:"Email", send:"Send login link", sent:"Check your email and open the link.", today:"What's on today?", from:"Where does the car start from?", making:"Making the map", noSched:"No schedule for this day yet.", arrive:"ARRIVED", finish:"DONE", report:"Report", reported:"Reported", talk:"Tap the mic and speak", typing:"or type", sendBtn:"Send", save:"Save", saved:"Saved", next:"Next", last:"Last visit", equip:"Aircon", parking:"Parking", guard:"Guardhouse", notes:"Notes", imp:"Import schedule", impHelp:"Paste that day's cell from the booking sheet.", impBtn:"Import", schedule:"Schedule", reports:"Reports", logout:"Log out", close:"Close", undo:"Undo", thinking:"Thinking", all:"All jobs done. Thank you!", stops:"stops", min:"min", readAloud:"Read aloud" },
+  ja: { addImg:"QR・画像を追加", uploading:"アップロード中", delImg:"この画像を消しますか？", imgs:"QR・画像", saveNow:"ここまでの内容で保存する", draftHint:"前回の途中の報告があります。続けて話すか、このまま保存できます。", syncBtn:"スプレッドシートから取得（今日から7日分）", syncHelp:"予定表（Googleスプレッドシート）を読みに行き、変わった日だけ取り込み直します。予定の画面を開いたときも自動で確認します。", manual:"手で貼り付けて取り込む", st_imported:"取り込みました", st_same:"変更なし", st_empty:"予定なし", st_started:"作業が始まっているので上書きしません", st_error:"エラー", st_recent:"確認済み", impDate:"取り込む日", delDay:"この日の予定を消す", delConfirm:"の予定を消しますか？", impTo:"に取り込みます", login:"ログイン", email:"メールアドレス", send:"ログインリンクを送る", sent:"メールを確認して、リンクを開いてください。", today:"今日の予定は？", from:"車はどこから出発しますか？", making:"地図を作っています", noSched:"この日の予定はまだありません。", arrive:"到着", finish:"作業終了", report:"報告する", reported:"報告済み", talk:"マイクを押して話してください", typing:"または文字で入力", sendBtn:"送る", save:"保存する", saved:"保存しました", next:"次は", last:"前回", equip:"エアコン", parking:"駐車場", guard:"ガードハウス", notes:"メモ", imp:"予定を取り込む", impHelp:"予約シートのその日のセルをそのまま貼り付けてください。", impBtn:"取り込む", schedule:"予定", reports:"報告一覧", logout:"ログアウト", close:"閉じる", undo:"取り消し", thinking:"考えています", all:"全部終わりました。お疲れさまでした！", stops:"件", min:"分", readAloud:"読み上げ" },
+  ms: { addImg:"Tambah QR / gambar", uploading:"Memuat naik", delImg:"Padam gambar ini?", imgs:"QR / gambar", saveNow:"Simpan setakat ini", draftHint:"Ada laporan yang belum siap. Teruskan bercakap atau simpan sekarang.", syncBtn:"Ambil dari spreadsheet (7 hari)", syncHelp:"Baca booking sheet dan kemas kini hari yang berubah.", manual:"Tampal sendiri", st_imported:"Diimport", st_same:"Tiada perubahan", st_empty:"Tiada jadual", st_started:"Kerja sudah mula — tidak ditukar", st_error:"Ralat", st_recent:"Sudah disemak", impDate:"Tarikh", delDay:"Padam jadual hari ini", delConfirm:" — padam jadual?", impTo:" — import ke tarikh ini", login:"Log masuk", email:"E-mel", send:"Hantar pautan log masuk", sent:"Sila semak e-mel dan buka pautan.", today:"Jadual hari ini?", from:"Kereta bertolak dari mana?", making:"Sedang buat peta", noSched:"Tiada jadual untuk hari ini lagi.", arrive:"SAMPAI", finish:"SELESAI", report:"Lapor", reported:"Sudah lapor", talk:"Tekan mikrofon dan bercakap", typing:"atau taip", sendBtn:"Hantar", save:"Simpan", saved:"Sudah disimpan", next:"Seterusnya", last:"Kali lepas", equip:"Aircond", parking:"Parking", guard:"Pondok guard", notes:"Nota", imp:"Import jadual", impHelp:"Tampal sel hari itu dari booking sheet.", impBtn:"Import", schedule:"Jadual", reports:"Laporan", logout:"Log keluar", close:"Tutup", undo:"Batal", thinking:"Sedang fikir", all:"Semua kerja selesai. Terima kasih!", stops:"tempat", min:"minit", readAloud:"Baca" },
+  th: { addImg:"เพิ่ม QR / รูป", uploading:"กำลังอัปโหลด", delImg:"ลบรูปนี้?", imgs:"QR / รูป", saveNow:"บันทึกเท่าที่มี", draftHint:"มีรายงานที่ยังไม่เสร็จ พูดต่อหรือบันทึกได้เลย", syncBtn:"ดึงจากสเปรดชีต (7 วัน)", syncHelp:"อ่าน booking sheet แล้วอัปเดตเฉพาะวันที่เปลี่ยน", manual:"วางข้อความเอง", st_imported:"นำเข้าแล้ว", st_same:"ไม่มีการเปลี่ยนแปลง", st_empty:"ไม่มีงาน", st_started:"เริ่มงานแล้ว จึงไม่เขียนทับ", st_error:"ผิดพลาด", st_recent:"ตรวจแล้ว", impDate:"วันที่", delDay:"ลบงานของวันนี้", delConfirm:" — ลบงานของวันนี้?", impTo:" — นำเข้าวันนี้", login:"เข้าสู่ระบบ", email:"อีเมล", send:"ส่งลิงก์เข้าสู่ระบบ", sent:"กรุณาเช็กอีเมลแล้วเปิดลิงก์", today:"วันนี้มีงานอะไรบ้าง?", from:"รถออกจากที่ไหน?", making:"กำลังทำแผนที่", noSched:"ยังไม่มีงานของวันนี้", arrive:"ถึงแล้ว", finish:"เสร็จงาน", report:"รายงาน", reported:"รายงานแล้ว", talk:"กดไมค์แล้วพูดได้เลย", typing:"หรือพิมพ์", sendBtn:"ส่ง", save:"บันทึก", saved:"บันทึกแล้ว", next:"ต่อไป", last:"ครั้งก่อน", equip:"แอร์", parking:"ที่จอดรถ", guard:"ป้อมยาม", notes:"หมายเหตุ", imp:"นำเข้างาน", impHelp:"วางข้อความของวันนั้นจาก booking sheet", impBtn:"นำเข้า", schedule:"งาน", reports:"รายงาน", logout:"ออกจากระบบ", close:"ปิด", undo:"ยกเลิก", thinking:"กำลังคิด", all:"งานเสร็จหมดแล้ว ขอบคุณมาก!", stops:"ที่", min:"นาที", readAloud:"อ่านออกเสียง" },
+  en: { addImg:"Add QR / image", uploading:"Uploading", delImg:"Delete this image?", imgs:"QR / images", saveNow:"Save what I have so far", draftHint:"There is an unfinished report. Keep talking or save it now.", syncBtn:"Get from spreadsheet (next 7 days)", syncHelp:"Reads the booking sheet and re-imports only days that changed. Also checked automatically when a day is opened.", manual:"Paste manually", st_imported:"Imported", st_same:"No change", st_empty:"No schedule", st_started:"Work already started — not overwritten", st_error:"Error", st_recent:"Checked", impDate:"Date", delDay:"Delete this day", delConfirm:" — delete this day's schedule?", impTo:" — import to this date", login:"Log in", email:"Email", send:"Send login link", sent:"Check your email and open the link.", today:"What's on today?", from:"Where does the car start from?", making:"Making the map", noSched:"No schedule for this day yet.", arrive:"ARRIVED", finish:"DONE", report:"Report", reported:"Reported", talk:"Tap the mic and speak", typing:"or type", sendBtn:"Send", save:"Save", saved:"Saved", next:"Next", last:"Last visit", equip:"Aircon", parking:"Parking", guard:"Guardhouse", notes:"Notes", imp:"Import schedule", impHelp:"Paste that day's cell from the booking sheet.", impBtn:"Import", schedule:"Schedule", reports:"Reports", logout:"Log out", close:"Close", undo:"Undo", thinking:"Thinking", all:"All jobs done. Thank you!", stops:"stops", min:"min", readAloud:"Read aloud" },
 };
 const SPEECH = { ja:"ja-JP", ms:"ms-MY", th:"th-TH", en:"en-MY" };
 let L = localStorage.getItem("kc_lang") || "en";
@@ -227,6 +234,14 @@ function telOf(p) {
   if (d.startsWith("60") && d.length >= 11) return "+" + d;
   return "+60" + d;
 }
+function filesHtml(it) {
+  const owner = state.me.member.role === "owner";
+  const f = it.files || [];
+  if (!f.length && !owner) return "";
+  const thumbs = f.map((x) => `<button class="thumb" data-view="${esc(x.url)}"><img src="${esc(x.url)}" alt="QR" loading="lazy">${owner ? `<span class="x" data-delfile="${x.id}">✕</span>` : ""}</button>`).join("");
+  const add = owner ? `<label class="ghost" style="display:inline-flex;align-items:center;padding:8px 12px;border-radius:10px;background:#eef3f8;color:var(--brand);font-weight:600;font-size:14px;cursor:pointer">📷 ${t("addImg")}<input type="file" accept="image/*" data-upload="${it.id}" style="display:none"></label>` : "";
+  return `<div class="thumbs">${thumbs}${add}</div>`;
+}
 function stopCard(it, letter) {
   const tel = telOf(it.phone_raw);
   const phoneHtml = tel ? `<a href="tel:${tel}" style="display:inline-block;margin:2px 0 6px;font-size:17px;font-weight:600;color:var(--brand);text-decoration:none">📞 ${esc(it.phone_raw)}</a>` : "";
@@ -247,6 +262,7 @@ function stopCard(it, letter) {
     <div class="card stop">
       <h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${letter ? `<span class="letter">${letter}</span>` : ""}${it.appt_time ? `<span class="appt">${esc(it.appt_time.slice(0,5).replace(/^0/, ""))}</span>` : ""}<span>${esc(it.customer?.name || it.name_raw || "")}</span></h3>
       ${phoneHtml}
+      ${filesHtml(it)}
       <div>${it.is_new ? `<span class="badge new">NEW</span>` : ""}${badge}<span class="muted">${esc(where)}</span></div>
       <div class="kv" style="margin-top:6px">${esc(it.task_raw || "")}</div>
       ${it.notes_raw ? `<div class="kv muted">${esc(it.notes_raw)}</div>` : ""}
@@ -270,6 +286,23 @@ function bindSchedule() {
     try { await api("delete_day"); } catch (e) { alert(e.message); }
     await loadDay();
   };
+  document.querySelectorAll("[data-view]").forEach((b) => b.onclick = (e) => {
+    if (e.target.dataset.delfile) return;
+    const v = $("#viewer"); v.querySelector("img").src = b.dataset.view; v.style.display = "flex";
+  });
+  document.querySelectorAll("[data-delfile]").forEach((x) => x.onclick = async (e) => {
+    e.stopPropagation();
+    if (!confirm(t("delImg"))) return;
+    try { await api("delete_file", { file_id: +x.dataset.delfile }); } catch (err) { alert(err.message); }
+    await loadDay();
+  });
+  document.querySelectorAll("[data-upload]").forEach((inp) => inp.onchange = async () => {
+    const file = inp.files?.[0]; if (!file) return;
+    inp.parentElement.innerHTML = `<span class="muted spin">${t("uploading")}</span>`;
+    try { const { data, mime } = await shrink(file); await api("upload_file", { item_id: +inp.dataset.upload, data, mime }); }
+    catch (err) { alert(err.message); }
+    await loadDay();
+  });
   document.querySelectorAll("[data-arrive]").forEach((b) => b.onclick = () => act("arrive", +b.dataset.arrive));
   document.querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => act("undo", +b.dataset.undo));
   document.querySelectorAll("[data-finish]").forEach((b) => b.onclick = async () => { await act("finish", +b.dataset.finish, false); openReport(+b.dataset.finish); });
@@ -428,6 +461,18 @@ async function loadReports() {
     }).join("") : `<div class="card muted">-</div>`;
   } catch (e) { $("#replist").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
 }
+
+// 画像を送る前に小さくする（長い辺 1600px まで）。スクリーンショットのPNGはそのまま読みやすいPNGで
+async function shrink(file) {
+  const img = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+  const url = c.toDataURL(mime, 0.9);
+  return { data: url.split(",")[1], mime };
+}
+$("#viewer").onclick = () => { $("#viewer").style.display = "none"; };
 
 speechSynthesis?.getVoices();
 boot();
