@@ -150,10 +150,13 @@ async function buildScenes(script, onProgress) {
   const lang = script.lang === "en" ? "en" : "ja";
   const cap = new Map((script.captions || []).map((c) => [c.media_id, c.text]));
   // 作業前は「作業前」の画像。無ければ作業後以外（作業中・ー）から選ぶ
+  // ブロワーとドレンパン（トレイ）を優先。コイル正面は前後の違いがわかりにくいので後回し
+  const rank = (m) => ({ blower: 0, "drain pan": 0, fins: 2 }[m.part] ?? 1);
+  const byRank = (a, b) => rank(a) - rank(b);
   let before = script.media.filter((m) => m.phase === "before");
   if (!before.length) before = script.media.filter((m) => m.phase !== "after");
-  before = before.slice(0, 3);
-  const after = script.media.filter((m) => m.phase === "after").slice(0, 3);
+  before = [...before].sort(byRank).slice(0, 3);
+  const after = script.media.filter((m) => m.phase === "after").sort(byRank).slice(0, 3);
   // 比べる画面は、同じ部屋・同じ部分（例：ブロワー）の組み合わせを優先
   const pair = (() => {
     for (const b of before) { const a = after.find((x) => x.room === b.room && x.part && x.part === b.part); if (a) return [b, a]; }
