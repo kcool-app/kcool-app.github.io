@@ -428,7 +428,7 @@ function openReport(itemId) {
       r.msgs.pop();
       r.reportId = out.report_id; r.done = out.done; r.confirm = out.confirm;
       const say = out.done ? out.confirm : out.question;
-      if (say) { r.msgs.push({ who:"ai", text: say }); speak(say); }
+      if (say) r.msgs.push({ who:"ai", text: say });
     } catch (e) { r.msgs.pop(); r.msgs.pop(); draw(); $("#tx").value = text; $("#rerr").textContent = e.message; return; }
     draw();
   };
@@ -440,7 +440,7 @@ function openReport(itemId) {
       await loadDay();
       const next = state.data.items.find((i) => i.status === "planned");
       const msg = t("saved") + (next ? `. ${t("next")}: ${(next.appt_time || "").slice(0,5)} ${next.building?.short_name || next.address_raw || ""}` : `. ${t("all")}`);
-      speak(msg);
+      // 報告のあとは読み上げない
     } catch (e) { $("#rerr").textContent = e.message; $("#sv").disabled = false; }
   };
   function stopRec() { try { rec && rec.stop(); } catch (_) {} rec = null; }
