@@ -222,7 +222,7 @@ function renderSchedule() {
   const mapHtml = d.map?.url
     ? `<img class="map" src="${esc(d.map.url)}" alt="map"><div class="row" style="margin-top:8px"><button class="ghost" id="speakDay">🔊 ${t("readAloud")}</button><span class="muted">${legsText(d.map.legs)}</span></div>`
     : "";
-  const startBtns = sps.map((s) => `<button class="ghost" data-sp="${s.id}">${esc(s.name)}</button>`).join("");
+  const startBtns = sps.map((s) => `<button class="ghost" data-sp="${s.id}" style="width:100%;padding:12px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</button>`).join("");
   const letterOf = {};
   (d.map?.legs?.stops || []).forEach((s) => (s.seqs || []).forEach((q) => letterOf[q] = s.label));
   const items = d.items.map((it) => stopCard(it, letterOf[it.seq])).join("");
@@ -232,7 +232,7 @@ function renderSchedule() {
       <button class="big" id="todayBtn">🗺️ ${t("today")}</button>
       <div id="spWrap" class="${d.map?.url ? "hide" : ""}" style="margin-top:10px">
         <p class="muted" style="margin:0 0 6px">${t("from")}</p>
-        <div class="row">${startBtns}</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${startBtns}</div>
       </div>
       <div id="mapWrap" style="margin-top:10px">${mapHtml}</div>
     </div>
