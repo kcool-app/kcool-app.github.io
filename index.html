@@ -323,7 +323,7 @@ function mediaHtml(list, canDel) {
   return `<div class="mgrid">${list.map((m) => `<button class="thumb" style="border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy"><span class="dirtb">${esc(mediaLabel(m))}</span>${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}</button>`).join("")}</div>`;
 }
 function filesHtml(it) {
-  const owner = state.me.member.role === "owner";
+  const owner = state.me.member.role === "owner" || !!state.me.member.can_upload; // QRを追加・削除できる人
   const f = it.files || [];
   if (!f.length && !owner) return "";
   const thumbs = f.map((x) => `<button class="thumb" data-view="${esc(x.url)}"><img src="${esc(x.url)}" alt="QR" loading="lazy">${owner ? `<span class="x" data-delfile="${x.id}">✕</span>` : ""}</button>`).join("");
