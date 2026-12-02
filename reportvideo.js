@@ -149,15 +149,24 @@ function sceneClosing(s) {
 async function buildScenes(script, onProgress) {
   const lang = script.lang === "en" ? "en" : "ja";
   const cap = new Map((script.captions || []).map((c) => [c.media_id, c.text]));
-  const before = script.media.filter((m) => m.phase !== "after").slice(0, 3);
+  // 作業前は「作業前」の画像。無ければ作業後以外（作業中・ー）から選ぶ
+  let before = script.media.filter((m) => m.phase === "before");
+  if (!before.length) before = script.media.filter((m) => m.phase !== "after");
+  before = before.slice(0, 3);
   const after = script.media.filter((m) => m.phase === "after").slice(0, 3);
+  // 比べる画面は、同じ部屋・同じ部分（例：ブロワー）の組み合わせを優先
+  const pair = (() => {
+    for (const b of before) { const a = after.find((x) => x.room === b.room && x.part && x.part === b.part); if (a) return [b, a]; }
+    for (const b of before) { const a = after.find((x) => x.room && x.room === b.room); if (a) return [b, a]; }
+    return before.length && after.length ? [before[0], after[0]] : null;
+  })();
   const imgs = new Map();
   const all = [...before, ...after];
   for (let i = 0; i < all.length; i++) { imgs.set(all[i].id, await loadImage(all[i].url)); onProgress?.("load", i + 1, all.length); }
   const sc = [{ d: 3, f: sceneTitle(script) }];
   for (const m of before) sc.push({ d: 3.2, f: sceneImage(imgs.get(m.id), "before", cap.get(m.id), m.dirt, lang) });
   for (const m of after) sc.push({ d: 3.2, f: sceneImage(imgs.get(m.id), "after", cap.get(m.id), null, lang) });
-  if (before.length && after.length) sc.push({ d: 3.5, f: sceneCompare(imgs.get(before[0].id), imgs.get(after[0].id), lang) });
+  if (pair) sc.push({ d: 3.5, f: sceneCompare(imgs.get(pair[0].id), imgs.get(pair[1].id), lang) });
   if (script.work?.length) sc.push({ d: 4, f: sceneList(L[lang].work, script.work.slice(0, 4), "✓") });
   if (script.advice?.length) sc.push({ d: 4, f: sceneList(L[lang].advice, script.advice.slice(0, 2), "•") });
   sc.push({ d: 3, f: sceneClosing(script) });
