@@ -249,14 +249,26 @@ const PH_COLOR = { before: "#d93025", during: "#f57c00", after: "#188038" };
 const phColor = (m) => PH_COLOR[m.phase] || "#9e9e9e";
 const phText = (m) => m.phase === "before" ? t("phBefore") : m.phase === "during" ? t("phDuring") : m.phase === "after" ? t("phAfter") : "ー";
 function mediaLabel(m) { return [m.room, phText(m)].filter(Boolean).join(" · "); }
-function mediaEditHtml(list) {
+function mediaEditHtml(list, canDel = true) {
   if (!list || !list.length) return "";
   return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px">${list.map((m) => `
     <div>
-      <button class="thumb" style="width:100%;height:110px;border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt=""><span class="x" data-delmedia="${m.id}">✕</span>${m.source === "video" ? `<span class="dirtb">🎬</span>` : ""}</button>
+      <button class="thumb" data-mthumb="${m.id}" style="width:100%;height:110px;border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy">${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}${m.source === "video" ? `<span class="dirtb">🎬</span>` : ""}</button>
       <select data-mphase="${m.id}" style="padding:4px;margin-top:4px;font-size:13px">${[["", "ー"], ["before", t("phBefore")], ["during", t("phDuring")], ["after", t("phAfter")]].map(([v, l]) => `<option value="${v}" ${(m.phase || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
       <select data-mroom="${m.id}" style="padding:4px;margin-top:4px;font-size:13px"><option value="">-</option>${[...new Set([...(m.room && !ROOMS.includes(m.room) ? [m.room] : []), ...ROOMS])].map((x) => `<option ${m.room === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
     </div>`).join("")}</div>`;
+}
+// 写真の部屋名・作業前/中/後の選び直し（報告のあとでも変えられる）
+function bindMediaEdit(root, list) {
+  root.querySelectorAll("[data-mphase],[data-mroom]").forEach((sel) => sel.onchange = async () => {
+    const id = +(sel.dataset.mphase || sel.dataset.mroom);
+    const m = list.find((x) => x.id === id); if (!m) return;
+    if (sel.dataset.mphase) m.phase = sel.value || null; else m.room = sel.value;
+    const th = root.querySelector(`[data-mthumb="${id}"]`); if (th) th.style.borderColor = phColor(m);
+    sel.disabled = true;
+    try { await api("update_media", { media_id: id, phase: m.phase || null, room: m.room || "" }); } catch (err) { alert(err.message); }
+    sel.disabled = false;
+  });
 }
 function mediaHtml(list, canDel) {
   if (!list || !list.length) return "";
@@ -294,7 +306,7 @@ function stopCard(it, letter) {
       <div>${it.is_new ? `<span class="badge new">NEW</span>` : ""}${badge}<span class="muted">${esc(where)}</span></div>
       <div class="kv" style="margin-top:6px">${esc(it.task_raw || "")}</div>
       ${it.notes_raw ? `<div class="kv muted">${esc(it.notes_raw)}</div>` : ""}
-      ${mediaHtml(it.media, false)}
+      ${mediaEditHtml(it.media, false)}
       ${state.me.member.role === "owner" && (it.media || []).length ? `<button class="ghost" data-mkvideo="${it.id}" style="margin-top:4px">🎬 ${t("mkVideo")}</button>` : ""}
       ${more ? `<details><summary>${[last && t("last"), eq && t("equip"), bInfo && t("parking"), custNote && t("notes")].filter(Boolean).join(" / ")}</summary>${more}</details>` : ""}
       <div class="row" style="margin-top:10px">${btns}</div>
@@ -334,6 +346,7 @@ function bindSchedule() {
     await loadDay();
   });
   document.querySelectorAll("[data-mkvideo]").forEach((b) => b.onclick = () => openVideoMaker(+b.dataset.mkvideo, b.dataset.name));
+  bindMediaEdit(document, (state.data?.items || []).flatMap((x) => x.media || []));
   document.querySelectorAll("[data-arrive]").forEach((b) => b.onclick = () => act("arrive", +b.dataset.arrive));
   document.querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => act("undo", +b.dataset.undo));
   document.querySelectorAll("[data-addrep]").forEach((b) => b.onclick = () => openReport(+b.dataset.addrep));
@@ -396,12 +409,7 @@ function openReport(itemId) {
       try { await api("delete_media", { media_id: +x.dataset.delmedia }); r.media = r.media.filter((m) => m.id !== +x.dataset.delmedia); } catch (err) { alert(err.message); }
       draw();
     });
-    document.querySelectorAll("[data-mphase],[data-mroom]").forEach((sel) => sel.onchange = async () => {
-      const id = +(sel.dataset.mphase || sel.dataset.mroom);
-      const m = r.media.find((x) => x.id === id); if (!m) return;
-      if (sel.dataset.mphase) m.phase = sel.value || null; else m.room = sel.value;
-      try { await api("update_media", { media_id: id, phase: m.phase || null, room: m.room || "" }); } catch (err) { alert(err.message); }
-    });
+    bindMediaEdit($("#panel"), r.media);
     $("#mediaIn").onchange = async (e) => {
       const files = [...(e.target.files || [])].sort((a, b) => a.lastModified - b.lastModified);
       if (!files.length) return;
@@ -532,12 +540,13 @@ async function loadReports() {
         <span class="badge ${r.status === "saved" ? "done" : ""}" style="margin-left:auto">${esc(r.status)}</span></div>
         <div class="muted">${esc(r.members?.display_name || "")} · ${esc(si.address_raw || "")}</div>
         <p style="margin:8px 0">${esc(summaryOf(r) || r.summary_ja || "")}</p>
-        ${mediaHtml(r.media, false)}
+        ${mediaEditHtml(r.media, false)}
         ${(r.media || []).length ? `<button class="ghost" data-mkvideo="${r.item_id}" data-name="${esc(si.name_raw || "")}">🎬 ${t("mkVideo")}</button>` : ""}
         <div class="kv">${v.amount_rm != null ? "RM" + esc(v.amount_rm) : ""} ${esc(v.payment || "")} ${esc(v.work_type || "")}</div>
       </div>`;
     }).join("") : `<div class="card muted">-</div>`;
     document.querySelectorAll("#replist [data-mkvideo]").forEach((b) => b.onclick = () => openVideoMaker(+b.dataset.mkvideo, b.dataset.name));
+    bindMediaEdit($("#replist"), reports.flatMap((r) => r.media || []));
     document.querySelectorAll("#replist [data-view]").forEach((b) => b.onclick = () => { const v = $("#viewer"); v.querySelector("img").src = b.dataset.view; v.style.display = "flex"; });
   } catch (e) { $("#replist").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
 }
