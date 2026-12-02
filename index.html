@@ -598,12 +598,12 @@ async function imageVariants(file) {
   URL.revokeObjectURL(img.src);
   return out;
 }
-// 動画の音声（最初の55秒）を 16kHz・モノラルの音声データにする（「before service, living」などを聞き取るため）
+// 動画の音声（最初の15秒）を 16kHz・モノラルの音声データにする（「before service, living」などを聞き取るため）
 async function extractAudio(file) {
   const ac = new (window.AudioContext || window.webkitAudioContext)();
   const audio = await ac.decodeAudioData(await file.arrayBuffer());
   ac.close?.();
-  const dur = Math.min(audio.duration, 55);
+  const dur = Math.min(audio.duration, 15);
   const off = new OfflineAudioContext(1, Math.ceil(16000 * dur), 16000);
   const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start(0);
   const pcm = (await off.startRendering()).getChannelData(0);
