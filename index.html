@@ -34,6 +34,9 @@
   .badge.arrived { background:#fef7e0; color:#b06000; }
   .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
   .thumb { position:relative; width:84px; height:84px; border-radius:10px; overflow:hidden; border:2px solid #f57c00; background:#fff; padding:0; }
+  .mgrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:6px 0; }
+  .mgrid .thumb { width:100%; height:auto; aspect-ratio:1 / 1; }
+  .mgrid select { width:100%; }
   .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
   .thumb .x { position:absolute; top:0; right:0; background:rgba(0,0,0,.6); color:#fff; font-size:14px; padding:0 6px; border-radius:0 0 0 8px; }
   #viewer { position:fixed; inset:0; background:#000; z-index:20; display:none; align-items:center; justify-content:center; }
@@ -257,9 +260,9 @@ const phText = (m) => m.phase === "before" ? t("phBefore") : m.phase === "during
 function mediaLabel(m) { return [m.room, phText(m)].filter(Boolean).join(" · "); }
 function mediaEditHtml(list, canDel = true) {
   if (!list || !list.length) return "";
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px">${list.map((m) => `
+  return `<div class="mgrid" style="margin-top:8px">${list.map((m) => `
     <div>
-      <button class="thumb" data-mthumb="${m.id}" style="width:100%;height:110px;border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy">${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}${m.source === "video" ? `<span class="dirtb">🎬</span>` : ""}</button>
+      <button class="thumb" data-mthumb="${m.id}" style="border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy">${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}${m.source === "video" ? `<span class="dirtb">🎬</span>` : ""}</button>
       <select data-mphase="${m.id}" style="padding:4px;margin-top:4px;font-size:13px">${[["", "ー"], ["before", t("phBefore")], ["during", t("phDuring")], ["after", t("phAfter")]].map(([v, l]) => `<option value="${v}" ${(m.phase || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
       <select data-mroom="${m.id}" style="padding:4px;margin-top:4px;font-size:13px"><option value="">-</option>${[...new Set([...(m.room && !ROOMS.includes(m.room) ? [m.room] : []), ...ROOMS])].map((x) => `<option ${m.room === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
     </div>`).join("")}</div>`;
@@ -315,7 +318,7 @@ function openMediaEditor(title, media, after) {
 }
 function mediaHtml(list, canDel) {
   if (!list || !list.length) return "";
-  return `<div class="thumbs">${list.map((m) => `<button class="thumb" style="border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy"><span class="dirtb">${esc(mediaLabel(m))}</span>${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}</button>`).join("")}</div>`;
+  return `<div class="mgrid">${list.map((m) => `<button class="thumb" style="border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy"><span class="dirtb">${esc(mediaLabel(m))}</span>${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}</button>`).join("")}</div>`;
 }
 function filesHtml(it) {
   const owner = state.me.member.role === "owner";
