@@ -477,27 +477,42 @@ function openReport(itemId) {
       // 写真・動画以外のファイルは無視する
       const files = [...(e.target.files || [])].filter((f) => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|mp4|mov|3gp|webm|mkv)$/i.test(f.name)).sort((a, b) => a.lastModified - b.lastModified);
       if (!files.length) return;
-      let hint = { room: null }, done = 0, failed = 0;
+      let hint = { room: null }, done = 0, failed = 0, pending = Promise.resolve();
       const say = (m) => { r.mediaMsg = m; const el = $("#mediaMsg"); if (el) el.textContent = m; };
+      // 保存（アップロード）は待たずに次のファイルの読み込みを始める。
+      // 画面には手元の画像をそのまま出すので、サムネイルを読み込み直さない
+      const saveOne = async (full, extra) => {
+        try {
+          const out = await api("save_media", { item_id: itemId, data: full, source: extra.source, phase: extra.phase, part: extra.part, room: extra.room, dirt: extra.dirt, note_ja: extra.note_ja, note_ms: extra.note_ms, note_th: extra.note_th, transcript: extra.transcript });
+          const known = new Set(r.media.map((m) => m.id));
+          const added = (out.media || []).filter((m) => !known.has(m.id)).pop();
+          if (added) r.media.push({ ...added, url: "data:image/jpeg;base64," + full });
+          draw();
+        } catch (err) { failed++; console.warn(err); }
+      };
       for (const f of files) {
         say(`${t("uploading")}… ${done + 1}/${files.length}`);
         try {
-          let small, full, extra = {};
+          let full, extra = {};
           if (f.type.startsWith("video") || /\.(mp4|mov|3gp|webm|mkv)$/i.test(f.name)) {
             const frames = await videoFrames(f, (i, n) => say(`${t("analyzing")}… ${done + 1}/${files.length} (${i}/${n})`));
             let audio = null; try { audio = await extractAudio(f); } catch (_) {}
+            await pending; // 前の保存が終わってから（作業前の画像を参考にするため）
             const a = await api("analyze_media", { item_id: itemId, kind: "video", frames: frames.map((x) => x.small), audio, room_hint: hint.room });
             full = frames[a.best - 1].full.split(",")[1]; extra = { ...a, source: "video" };
           } else {
             const v = await imageVariants(f);
+            await pending;
             const a = await api("analyze_media", { item_id: itemId, kind: "photo", frames: [v.small], room_hint: hint.room });
             full = v.full; extra = { ...a, source: "photo" };
           }
-          const out = await api("save_media", { item_id: itemId, data: full, source: extra.source, phase: extra.phase, part: extra.part, room: extra.room, dirt: extra.dirt, note_ja: extra.note_ja, note_ms: extra.note_ms, note_th: extra.note_th, transcript: extra.transcript });
-          r.media = out.media; hint = { room: extra.room }; done++;
-          draw();
-        } catch (err) { failed++; done++; console.warn(err); }
+          hint = { room: extra.room };
+          pending = saveOne(full, extra);
+        } catch (err) { failed++; console.warn(err); }
+        done++;
       }
+      say(`${t("uploading")}… ${files.length}/${files.length}`);
+      await pending;
       r.mediaMsg = `✓ ${done - failed}/${files.length}` + (failed ? ` · ${t("vidErr")}` : "");
       draw();
     };
