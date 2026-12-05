@@ -536,7 +536,7 @@ function openReport(itemId) {
       // 写真・動画以外のファイルは無視する
       const files = [...(e.target.files || [])].filter((f) => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|mp4|mov|3gp|webm|mkv)$/i.test(f.name)).sort((a, b) => a.lastModified - b.lastModified);
       if (!files.length) return;
-      let hint = { room: null }, done = 0, failed = 0, pending = Promise.resolve();
+      let hint = { room: null }, done = 0, failed = 0, pending = Promise.resolve(), lastErr = "";
       const say = (m) => { r.mediaMsg = m; const el = $("#mediaMsg"); if (el) el.textContent = m; };
       // 保存（アップロード）は待たずに次のファイルの読み込みを始める。
       // 画面には手元の画像をそのまま出すので、サムネイルを読み込み直さない
@@ -547,7 +547,7 @@ function openReport(itemId) {
           const added = (out.media || []).filter((m) => !known.has(m.id)).pop();
           if (added) r.media.push({ ...added, url: "data:image/jpeg;base64," + full });
           draw();
-        } catch (err) { failed++; console.warn(err); }
+        } catch (err) { failed++; lastErr = err.message; console.warn(err); }
       };
       for (const f of files) {
         say(`${t("uploading")}… ${done + 1}/${files.length}`);
@@ -567,12 +567,12 @@ function openReport(itemId) {
           }
           hint = { room: extra.room };
           pending = saveOne(full, extra);
-        } catch (err) { failed++; console.warn(err); }
+        } catch (err) { failed++; lastErr = `${f.name}: ${err.message}`; console.warn(err); }
         done++;
       }
       say(`${t("uploading")}… ${files.length}/${files.length}`);
       await pending;
-      r.mediaMsg = `✓ ${done - failed}/${files.length}` + (failed ? ` · ${t("vidErr")}` : "");
+      r.mediaMsg = `✓ ${done - failed}/${files.length}` + (failed ? ` · ${lastErr || t("vidErr")}` : "");
       draw();
     };
   };
@@ -813,26 +813,43 @@ async function extractAudio(file) {
 // 動画から場面を切り出す（スマホの中で処理。動画そのものは送らない）
 async function videoFrames(file, progress) {
   const v = document.createElement("video");
-  v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
-  await new Promise((ok, ng) => { v.onloadeddata = ok; v.onerror = () => ng(new Error(t("vidErr"))); setTimeout(() => ng(new Error(t("vidErr"))), 20000); });
-  const d = v.duration;
-  if (!isFinite(d) || !v.videoWidth) throw new Error(t("vidErr"));
-  const n = Math.max(3, Math.min(20, Math.round(d)));
-  const out = [];
-  const draw = (maxSide, q) => {
-    const k = Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight));
-    const c = document.createElement("canvas"); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", q);
-  };
-  for (let i = 0; i < n; i++) {
-    const tt = Math.min(d - 0.05, d * (i + 0.5) / n);
-    await new Promise((ok) => { const done = () => { v.removeEventListener("seeked", done); ok(); }; v.addEventListener("seeked", done); v.currentTime = tt; setTimeout(done, 3000); });
-    out.push({ small: draw(512, 0.7).split(",")[1], full: draw(1600, 0.88) });
-    progress?.(i + 1, n);
-  }
-  URL.revokeObjectURL(v.src);
-  return out;
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+  v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0";
+  document.body.appendChild(v); // 画面に置かないと読み込まないスマホがある
+  v.src = URL.createObjectURL(file);
+  const cleanup = () => { try { URL.revokeObjectURL(v.src); v.remove(); } catch (_) {} };
+  try {
+    // 読み込み待ち。Android では再生を一瞬かけないと中身を読まないことがあるので、少し再生して止める
+    await new Promise((ok, ng) => {
+      let fin = false; const done = (f) => { if (!fin) { fin = true; f(); } };
+      v.onloadeddata = () => done(ok);
+      v.onerror = () => done(() => ng(new Error(t("vidErr") + " (code " + (v.error?.code ?? "?") + ")")));
+      v.onloadedmetadata = () => { v.play().then(() => { v.pause(); }).catch(() => {}); };
+      setTimeout(() => done(() => (v.readyState >= 2 ? ok() : ng(new Error(t("vidErr") + " (timeout)")))), 60000);
+    });
+    v.pause();
+    let d = v.duration;
+    if (!isFinite(d)) { // 長さがわからない動画は、最後まで飛ばして長さを調べる
+      await new Promise((ok) => { v.ondurationchange = ok; v.currentTime = 1e7; setTimeout(ok, 5000); });
+      d = isFinite(v.duration) ? v.duration : 15;
+    }
+    if (!v.videoWidth) throw new Error(t("vidErr") + " (no picture)");
+    const n = Math.max(3, Math.min(20, Math.round(d)));
+    const out = [];
+    const draw = (maxSide, q) => {
+      const k = Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", q);
+    };
+    for (let i = 0; i < n; i++) {
+      const tt = Math.min(d - 0.05, d * (i + 0.5) / n);
+      await new Promise((ok) => { const done = () => { v.removeEventListener("seeked", done); ok(); }; v.addEventListener("seeked", done); v.currentTime = tt; setTimeout(done, 4000); });
+      out.push({ small: draw(512, 0.7).split(",")[1], full: draw(1600, 0.88) });
+      progress?.(i + 1, n);
+    }
+    return out;
+  } finally { cleanup(); }
 }
 $("#viewer").onclick = () => { $("#viewer").style.display = "none"; };
 
