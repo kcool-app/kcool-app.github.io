@@ -509,7 +509,7 @@ function openReport(itemId) {
       ${r.done ? `<div class="card" style="background:#e6f4ea">${esc(r.confirm)}</div><button class="big ok" id="sv">💾 ${t("save")}</button>`
         : r.reportId ? `<button class="ghost" id="sv" style="width:100%">💾 ${t("saveNow")}</button>` : ""}
       <div class="card" style="margin:10px 0;padding:10px">
-        <label class="chip" style="cursor:pointer;display:inline-block">📷🎬 ${t("media2")}<input type="file" multiple id="mediaIn" style="display:none"></label>
+        <label class="chip" style="cursor:pointer;display:inline-block">📷🎬 ${t("media2")}<input type="file" accept="image/*,video/*,application/pdf" multiple id="mediaIn" style="display:none"></label>
         <div id="mediaMsg" class="muted" style="margin-top:6px">${esc(r.mediaMsg || "")}</div>
         ${mediaEditHtml(r.media)}
       </div>
