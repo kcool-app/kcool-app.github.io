@@ -121,6 +121,17 @@ async function api(action, body = {}) {
   return data;
 }
 
+// ---------- 音声入力の重複を防ぐ ----------
+// Android の Chrome は、前に聞き取った文をもう一度まとめて返すことがある。同じ部分は足さずに置き換える
+function joinSpeech(acc, add) {
+  const a = acc.trim(), b = String(add || "").trim();
+  if (!b) return acc;
+  if (!a) return b + " ";
+  if (b.toLowerCase().startsWith(a.toLowerCase())) return b + " ";
+  if (a.toLowerCase().includes(b.toLowerCase())) return acc;
+  return a + " " + b + " ";
+}
+
 // ---------- 読み上げ ----------
 function speak(text) {
   try {
@@ -496,7 +507,7 @@ function openAsk() {
     arec.onresult = (e) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
+        if (e.results[i].isFinal) finalText = joinSpeech(finalText, e.results[i][0].transcript);
         else interim += e.results[i][0].transcript;
       }
       $("#aktx").value = (finalText + interim).trim();
@@ -620,7 +631,7 @@ function openReport(itemId) {
     rec.onresult = (e) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
+        if (e.results[i].isFinal) finalText = joinSpeech(finalText, e.results[i][0].transcript);
         else interim += e.results[i][0].transcript;
       }
       $("#tx").value = (finalText + interim).trim();
