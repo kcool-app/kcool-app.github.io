@@ -329,39 +329,99 @@ function bindMediaEdit(root, list) {
     clearTimeout(tip._t); tip._t = setTimeout(() => tip.textContent = "", 2500);
   });
 }
-// 報告のあとで写真の部屋名・作業前/中/後を直す画面。「保存する」で保存して閉じる
-function openMediaEditor(title, media, after) {
+// 写真・動画を取り込んで保存する（報告画面と「写真を編集する」画面で共通）
+async function importMedia(fileList, itemId, media, say, onChange) {
+  // 写真・動画以外のファイルは無視する
+  const files = [...(fileList || [])].filter((f) => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|mp4|mov|3gp|webm|mkv)$/i.test(f.name)).sort((a, b) => a.lastModified - b.lastModified);
+  if (!files.length) return "";
+  let hint = { room: null }, done = 0, failed = 0, pending = Promise.resolve(), lastErr = "";
+  // 保存（アップロード）は待たずに次のファイルの読み込みを始める。
+  // 画面には手元の画像をそのまま出すので、サムネイルを読み込み直さない
+  const saveOne = async (full, extra) => {
+    try {
+      const out = await api("save_media", { item_id: itemId, data: full, source: extra.source, phase: extra.phase, part: extra.part, room: extra.room, dirt: extra.dirt, note_ja: extra.note_ja, note_ms: extra.note_ms, note_th: extra.note_th, transcript: extra.transcript });
+      const known = new Set(media.map((m) => m.id));
+      const added = (out.media || []).filter((m) => !known.has(m.id)).pop();
+      if (added) media.push({ ...added, url: "data:image/jpeg;base64," + full });
+      onChange?.();
+    } catch (err) { failed++; lastErr = err.message; console.warn(err); }
+  };
+  for (const f of files) {
+    say(`${t("uploading")}… ${done + 1}/${files.length}`);
+    try {
+      let full, extra = {};
+      if (f.type.startsWith("video") || /\.(mp4|mov|3gp|webm|mkv)$/i.test(f.name)) {
+        const frames = await videoFrames(f, (i, n) => say(`${t("analyzing")}… ${done + 1}/${files.length} (${i}/${n})`));
+        let audio = null; try { audio = await extractAudio(f); } catch (_) {}
+        await pending; // 前の保存が終わってから（作業前の画像を参考にするため）
+        const a = await api("analyze_media", { item_id: itemId, kind: "video", frames: frames.map((x) => x.small), audio, room_hint: hint.room });
+        full = frames[a.best - 1].full.split(",")[1]; extra = { ...a, source: "video" };
+      } else {
+        const v = await imageVariants(f);
+        await pending;
+        const a = await api("analyze_media", { item_id: itemId, kind: "photo", frames: [v.small], room_hint: hint.room });
+        full = v.full; extra = { ...a, source: "photo" };
+      }
+      hint = { room: extra.room };
+      pending = saveOne(full, extra);
+    } catch (err) { failed++; lastErr = `${f.name}: ${err.message}`; console.warn(err); }
+    done++;
+  }
+  say(`${t("uploading")}… ${files.length}/${files.length}`);
+  await pending;
+  return `✓ ${done - failed}/${files.length}` + (failed ? ` · ${lastErr || t("vidErr")}` : "");
+}
+// 報告のあとで写真の部屋名・作業前/中/後を直す画面。写真の追加もここからできる。「保存する」で保存して閉じる
+function openMediaEditor(title, media, after, itemId) {
   const list = media.map((m) => ({ ...m }));
+  const orig = new Map(media.map((m) => [m.id, { ...m }]));
+  const delSet = new Set();
+  let added = false, busy = false;
   $("#sheet").style.display = "block";
   $("#panel").innerHTML = `
     <div class="row"><b>✏️ ${esc(title)}</b><button class="ghost" id="mecl" style="margin-left:auto">${t("close")}</button></div>
-    <div id="meList">${mediaEditHtml(list, true)}</div>
+    ${itemId ? `<div style="text-align:center;margin-top:8px"><label class="chip" style="cursor:pointer;display:inline-block">📷🎬 ${t("media2")}<input type="file" accept="image/*,video/*,application/pdf" multiple id="meIn" style="display:none"></label><div id="meAddMsg" class="muted" style="margin-top:4px"></div></div>` : ""}
+    <div id="meList"></div>
     <button id="mesv" style="width:100%;margin-top:14px">${t("save")}</button>
     <div id="memsg" class="muted" style="margin-top:6px"></div>`;
   const root = $("#meList");
-  root.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { const v = $("#viewer"); v.querySelector("img").src = b.dataset.view; v.style.display = "flex"; });
-  root.querySelectorAll("[data-mphase],[data-mroom]").forEach((sel) => sel.onchange = () => {
-    const id = +(sel.dataset.mphase || sel.dataset.mroom);
-    const m = list.find((x) => x.id === id); if (!m) return;
-    if (sel.dataset.mphase) m.phase = sel.value || null; else m.room = sel.value || null;
-    const th = root.querySelector(`[data-mthumb="${id}"]`); if (th) th.style.borderColor = phColor(m);
-  });
-  // 削除は「保存する」を押したときに実行。押すまでは薄く表示して、もう一度押すと取り消せる
-  const delSet = new Set();
-  root.querySelectorAll("[data-delmedia]").forEach((x) => x.onclick = () => {
-    const id = +x.dataset.delmedia, box = x.parentElement;
-    if (delSet.has(id)) { delSet.delete(id); box.style.opacity = 1; x.textContent = "🗑 " + t("delBtn"); }
-    else { delSet.add(id); box.style.opacity = .35; x.textContent = "↩ " + t("undo"); }
-  });
-  $("#mecl").onclick = () => { $("#sheet").style.display = "none"; };
+  const drawList = () => {
+    // 新しく追加した写真は、その時点の内容を元の状態として覚える
+    for (const m of list) if (!orig.has(m.id)) orig.set(m.id, { ...m });
+    root.innerHTML = mediaEditHtml(list, true);
+    root.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { const v = $("#viewer"); v.querySelector("img").src = b.dataset.view; v.style.display = "flex"; });
+    root.querySelectorAll("[data-mphase],[data-mroom]").forEach((sel) => sel.onchange = () => {
+      const id = +(sel.dataset.mphase || sel.dataset.mroom);
+      const m = list.find((x) => x.id === id); if (!m) return;
+      if (sel.dataset.mphase) m.phase = sel.value || null; else m.room = sel.value || null;
+      const th = root.querySelector(`[data-mthumb="${id}"]`); if (th) th.style.borderColor = phColor(m);
+    });
+    // 削除は「保存する」を押したときに実行。押すまでは薄く表示して、もう一度押すと取り消せる
+    root.querySelectorAll("[data-delmedia]").forEach((x) => {
+      const id = +x.dataset.delmedia, box = x.parentElement;
+      const show = () => { const on = delSet.has(id); box.style.opacity = on ? .35 : 1; x.textContent = on ? "↩ " + t("undo") : "🗑 " + t("delBtn"); };
+      show();
+      x.onclick = () => { delSet.has(id) ? delSet.delete(id) : delSet.add(id); show(); };
+    });
+  };
+  drawList();
+  if (itemId) $("#meIn").onchange = async (e) => {
+    busy = true; $("#mesv").disabled = true;
+    const say = (m) => { $("#meAddMsg").textContent = m; };
+    const msg = await importMedia(e.target.files, itemId, list, say, () => { added = true; drawList(); });
+    e.target.value = "";
+    say(msg); busy = false; $("#mesv").disabled = false;
+  };
+  $("#mecl").onclick = async () => { if (busy) return; $("#sheet").style.display = "none"; if (added) await after?.(); };
   $("#mesv").onclick = async () => {
+    if (busy) return;
     const b = $("#mesv"); b.disabled = true; $("#memsg").textContent = t("uploading") + "…";
     try {
       if (delSet.size && !confirm(`${t("delImg")} (${delSet.size})`)) { b.disabled = false; $("#memsg").textContent = ""; return; }
       for (const id of delSet) await api("delete_media", { media_id: id });
       for (const m of list) {
         if (delSet.has(m.id)) continue;
-        const o = media.find((x) => x.id === m.id);
+        const o = orig.get(m.id) || m;
         if ((o.phase || null) !== (m.phase || null) || (o.room || null) !== (m.room || null))
           await api("update_media", { media_id: m.id, phase: m.phase || null, room: m.room || "" });
       }
@@ -407,7 +467,7 @@ function stopCard(it, letter) {
       <div class="kv" style="margin-top:6px">${esc(it.task_raw || "")}</div>
       ${it.notes_raw ? `<div class="kv muted">${esc(it.notes_raw)}</div>` : ""}
       ${mediaHtml(it.media, false)}
-      ${(it.media || []).length ? `<div style="text-align:center"><button class="ghost" data-editmedia="${it.id}" style="margin-top:4px">✏️ ${t("editMedia")}</button></div>` : ""}
+      ${(it.media || []).length || it.status === "done" ? `<div style="text-align:center"><button class="ghost" data-editmedia="${it.id}" style="margin-top:4px">✏️ ${t("editMedia")}</button></div>` : ""}
       ${state.me.member.role === "owner" && (it.media || []).length ? `<button class="ghost" data-mkvideo="${it.id}" style="margin-top:4px">🎬 ${t("mkVideo")}</button>` : ""}
       ${more ? `<details><summary>${[last && t("last"), eq && t("equip"), bInfo && t("parking"), custNote && t("notes")].filter(Boolean).join(" / ")}</summary>${more}</details>` : ""}
       <div class="row" style="margin-top:10px">${btns}</div>
@@ -449,7 +509,7 @@ function bindSchedule() {
   document.querySelectorAll("[data-mkvideo]").forEach((b) => b.onclick = () => openVideoMaker(+b.dataset.mkvideo, b.dataset.name));
   document.querySelectorAll("[data-editmedia]").forEach((b) => b.onclick = () => {
     const it = state.data.items.find((x) => x.id === +b.dataset.editmedia);
-    openMediaEditor(it?.customer?.name || it?.name_raw || "", it?.media || [], loadDay);
+    openMediaEditor(it?.customer?.name || it?.name_raw || "", it?.media || [], loadDay, it?.id);
   });
   document.querySelectorAll("[data-arrive]").forEach((b) => b.onclick = () => act("arrive", +b.dataset.arrive));
   document.querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => act("undo", +b.dataset.undo));
@@ -577,47 +637,9 @@ function openReport(itemId) {
     });
     bindMediaEdit($("#panel"), r.media);
     $("#mediaIn").onchange = async (e) => {
-      // 写真・動画以外のファイルは無視する
-      const files = [...(e.target.files || [])].filter((f) => /^(image|video)\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|mp4|mov|3gp|webm|mkv)$/i.test(f.name)).sort((a, b) => a.lastModified - b.lastModified);
-      if (!files.length) return;
-      let hint = { room: null }, done = 0, failed = 0, pending = Promise.resolve(), lastErr = "";
       const say = (m) => { r.mediaMsg = m; const el = $("#mediaMsg"); if (el) el.textContent = m; };
-      // 保存（アップロード）は待たずに次のファイルの読み込みを始める。
-      // 画面には手元の画像をそのまま出すので、サムネイルを読み込み直さない
-      const saveOne = async (full, extra) => {
-        try {
-          const out = await api("save_media", { item_id: itemId, data: full, source: extra.source, phase: extra.phase, part: extra.part, room: extra.room, dirt: extra.dirt, note_ja: extra.note_ja, note_ms: extra.note_ms, note_th: extra.note_th, transcript: extra.transcript });
-          const known = new Set(r.media.map((m) => m.id));
-          const added = (out.media || []).filter((m) => !known.has(m.id)).pop();
-          if (added) r.media.push({ ...added, url: "data:image/jpeg;base64," + full });
-          draw();
-        } catch (err) { failed++; lastErr = err.message; console.warn(err); }
-      };
-      for (const f of files) {
-        say(`${t("uploading")}… ${done + 1}/${files.length}`);
-        try {
-          let full, extra = {};
-          if (f.type.startsWith("video") || /\.(mp4|mov|3gp|webm|mkv)$/i.test(f.name)) {
-            const frames = await videoFrames(f, (i, n) => say(`${t("analyzing")}… ${done + 1}/${files.length} (${i}/${n})`));
-            let audio = null; try { audio = await extractAudio(f); } catch (_) {}
-            await pending; // 前の保存が終わってから（作業前の画像を参考にするため）
-            const a = await api("analyze_media", { item_id: itemId, kind: "video", frames: frames.map((x) => x.small), audio, room_hint: hint.room });
-            full = frames[a.best - 1].full.split(",")[1]; extra = { ...a, source: "video" };
-          } else {
-            const v = await imageVariants(f);
-            await pending;
-            const a = await api("analyze_media", { item_id: itemId, kind: "photo", frames: [v.small], room_hint: hint.room });
-            full = v.full; extra = { ...a, source: "photo" };
-          }
-          hint = { room: extra.room };
-          pending = saveOne(full, extra);
-        } catch (err) { failed++; lastErr = `${f.name}: ${err.message}`; console.warn(err); }
-        done++;
-      }
-      say(`${t("uploading")}… ${files.length}/${files.length}`);
-      await pending;
-      r.mediaMsg = `✓ ${done - failed}/${files.length}` + (failed ? ` · ${lastErr || t("vidErr")}` : "");
-      draw();
+      const msg = await importMedia(e.target.files, itemId, r.media, say, draw);
+      if (msg) { r.mediaMsg = msg; draw(); }
     };
   };
   // ユニットのボタン：タッチで選ぶ（画面全体は描き直さない）
@@ -786,7 +808,7 @@ async function loadReports() {
         <div class="muted">${esc(r.members?.display_name || "")} · ${esc(si.address_raw || "")}</div>
         <p style="margin:8px 0">${esc(summaryOf(r) || r.summary_ja || "")}</p>
         ${mediaHtml(r.media, false)}
-        ${(r.media || []).length ? `<button class="ghost" data-editmedia="${r.id}">✏️ ${t("editMedia")}</button> ` : ""}
+        ${r.item_id ? `<button class="ghost" data-editmedia="${r.id}">✏️ ${t("editMedia")}</button> ` : ""}
         ${(r.media || []).length ? `<button class="ghost" data-mkvideo="${r.item_id}" data-name="${esc(si.name_raw || "")}">🎬 ${t("mkVideo")}</button>` : ""}
         <div class="kv">${v.amount_rm != null ? "RM" + esc(v.amount_rm) : ""} ${esc(v.payment || "")} ${esc(v.work_type || "")}</div>
       </div>`;
@@ -794,7 +816,7 @@ async function loadReports() {
     document.querySelectorAll("#replist [data-mkvideo]").forEach((b) => b.onclick = () => openVideoMaker(+b.dataset.mkvideo, b.dataset.name));
     document.querySelectorAll("#replist [data-editmedia]").forEach((b) => b.onclick = () => {
       const r = reports.find((x) => x.id === +b.dataset.editmedia);
-      openMediaEditor(r?.schedule_items?.name_raw || "", r?.media || [], loadReports);
+      openMediaEditor(r?.schedule_items?.name_raw || "", r?.media || [], loadReports, r?.item_id);
     });
     document.querySelectorAll("#replist [data-view]").forEach((b) => b.onclick = () => { const v = $("#viewer"); v.querySelector("img").src = b.dataset.view; v.style.display = "flex"; });
   } catch (e) { $("#replist").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
