@@ -381,7 +381,7 @@ function openMediaEditor(title, media, after, itemId) {
   $("#panel").innerHTML = `
     <div class="row"><b>✏️ ${esc(title)}</b><button class="ghost" id="mecl" style="margin-left:auto">${t("close")}</button></div>
     <div id="meList"></div>
-    ${itemId ? `<div style="text-align:center;margin-top:14px"><label class="chip" style="cursor:pointer;display:inline-block">📷🎬 ${t("addMedia")}<input type="file" accept="image/*,video/*,application/pdf" multiple id="meIn" style="display:none"></label><div id="meAddMsg" class="muted" style="margin-top:4px"></div></div>` : ""}
+    ${itemId ? `<button id="meAdd" style="width:100%;margin-top:14px">📷🎬 ${t("addMedia")}</button><input type="file" accept="image/*,video/*,application/pdf" multiple id="meIn" style="display:none"><div id="meAddMsg" class="muted" style="margin-top:4px;text-align:center"></div>` : ""}
     <button id="mesv" style="width:100%;margin-top:14px">${t("save")}</button>
     <div id="memsg" class="muted" style="margin-top:6px"></div>`;
   const root = $("#meList");
@@ -405,12 +405,13 @@ function openMediaEditor(title, media, after, itemId) {
     });
   };
   drawList();
+  if (itemId) $("#meAdd").onclick = () => { if (!busy) $("#meIn").click(); };
   if (itemId) $("#meIn").onchange = async (e) => {
-    busy = true; $("#mesv").disabled = true;
+    busy = true; $("#mesv").disabled = true; $("#meAdd").disabled = true;
     const say = (m) => { $("#meAddMsg").textContent = m; };
     const msg = await importMedia(e.target.files, itemId, list, say, () => { added = true; drawList(); });
     e.target.value = "";
-    say(msg); busy = false; $("#mesv").disabled = false;
+    say(msg); busy = false; $("#mesv").disabled = false; $("#meAdd").disabled = false;
   };
   $("#mecl").onclick = async () => { if (busy) return; $("#sheet").style.display = "none"; if (added) await after?.(); };
   $("#mesv").onclick = async () => {
