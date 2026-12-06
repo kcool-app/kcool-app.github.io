@@ -42,7 +42,9 @@
   #viewer { position:fixed; inset:0; background:#000; z-index:20; display:none; align-items:center; justify-content:center; }
   #viewer img { max-width:100%; max-height:100%; object-fit:contain; background:#fff; }
   .chips { display:flex; gap:6px; }
-  .qchips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px; }
+  .qbox { margin:6px 0 8px; }
+  .qchips { display:flex; flex-wrap:wrap; gap:6px; padding:6px 0; }
+  .qchips + .qchips { border-top:1px solid #e6e6e6; }
   .qchips .chip { padding:6px 10px; font-size:13px; }
   .chip { padding:8px 14px; border-radius:20px; border:1px solid var(--line); background:#fff; color:var(--sub); font-weight:600; }
   .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
@@ -124,7 +126,11 @@ async function api(action, body = {}) {
 }
 
 // 報告でよく使う言葉（押すと入力欄に入る）
-const QUICK = ["Living", "Dining", "Master BR", "2nd BR", "3rd BR", "Kids room", "Study room", "Normal", "Chemical", "Simple", "Repair", "Leaking", "No problem"];
+const QUICK = [
+  ["Living", "Dining", "Master Bed", "2nd Bed", "3rd Bed", "Kids room", "Study room"], // 部屋名
+  ["Normal", "Chemical"], // 作業名
+  ["No problem", "Leaking", "Not cool", "Smelly", "Sound"], // 状態
+];
 
 // ---------- 音声入力の重複を防ぐ ----------
 // Android の Chrome は、前に聞き取った文をもう一度まとめて返すことがある。同じ部分は足さずに置き換える
@@ -544,7 +550,7 @@ function openReport(itemId) {
       <div style="text-align:center;margin:12px 0">
         ${SR ? `<button class="mic" id="mic">🎤</button><div class="muted" style="margin-top:6px">${t("talk")}</div>` : ""}
       </div>
-      <div class="qchips">${QUICK.map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <div class="qbox">${QUICK.map((g) => `<div class="qchips">${g.map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`).join("")}</div>
       <div class="row"><input id="tx" placeholder="${t("typing")}" style="flex:1"><button id="snd">${t("sendBtn")}</button></div>
       <p class="err" id="rerr"></p>`;
     const chat = $("#chat"); chat.scrollTop = chat.scrollHeight;
