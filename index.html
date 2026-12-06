@@ -140,6 +140,9 @@ async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return renderLogin();
   try {
+    // 自分の情報と今日の予定を同時に読み込む（マレーシア時間の今日）
+    state.day = state.day || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    const dayP = api("day").catch((e) => ({ __err: e.message }));
     const me = await api("me");
     state.me = me;
     // 言葉はログインした人ごとに覚える（初めは登録した言葉）
@@ -150,7 +153,9 @@ async function boot() {
     $("#who").onclick = (e) => { e.stopPropagation(); $("#lo2").textContent = t("logout"); $("#whoMenu").classList.toggle("hide"); };
     document.addEventListener("click", () => $("#whoMenu").classList.add("hide"));
     $("#askFab").classList.remove("hide"); $("#askFab").onclick = openAsk;
-    await loadDay();
+    const d = await dayP;
+    if (d.__err) { state.err = d.__err; state.data = null; } else { state.err = ""; state.data = d; }
+    render();
   } catch (e) {
     $("#app").innerHTML = `<div class="card err">${esc(e.message)}</div><button class="ghost" id="lo">${t("logout")}</button>`;
     $("#lo").onclick = logout;
@@ -419,12 +424,19 @@ function bindSchedule() {
   document.querySelectorAll("[data-arrive]").forEach((b) => b.onclick = () => act("arrive", +b.dataset.arrive));
   document.querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => act("undo", +b.dataset.undo));
   document.querySelectorAll("[data-addrep]").forEach((b) => b.onclick = () => openReport(+b.dataset.addrep));
-  document.querySelectorAll("[data-finish]").forEach((b) => b.onclick = async () => { await act("finish", +b.dataset.finish, false); openReport(+b.dataset.finish); });
+  document.querySelectorAll("[data-finish]").forEach((b) => b.onclick = () => { act("finish", +b.dataset.finish, false); openReport(+b.dataset.finish); });
 }
 
+// ボタンを押したらすぐ画面を変える（サーバーへの保存は後ろで続ける）
 async function act(action, id, reload = true) {
-  try { await api(action, { item_id: id }); } catch (e) { alert(e.message); }
-  if (reload) await loadDay();
+  const it = state.data?.items?.find((i) => i.id === id);
+  if (it) {
+    if (action === "arrive") { it.status = "arrived"; it.arrived_at = new Date().toISOString(); }
+    if (action === "undo") { it.status = "planned"; it.arrived_at = null; it.finished_at = null; }
+    if (action === "finish") it.finished_at = new Date().toISOString();
+    if (reload) render();
+  }
+  try { await api(action, { item_id: id }); } catch (e) { alert(e.message); await loadDay(); }
 }
 
 async function makeMap(spId) {
@@ -592,7 +604,8 @@ function openReport(itemId) {
     try {
       await api("report_save", { report_id: r.reportId });
       stopRec(); $("#sheet").style.display = "none";
-      await loadDay();
+      // すぐ「報告済み」にして画面を戻し、最新の内容は後ろで読み直す
+      it.status = "done"; render(); loadDay();
       const next = state.data.items.find((i) => i.status === "planned");
       const msg = t("saved") + (next ? `. ${t("next")}: ${(next.appt_time || "").slice(0,5)} ${next.building?.short_name || next.address_raw || ""}` : `. ${t("all")}`);
       // 報告のあとは読み上げない
