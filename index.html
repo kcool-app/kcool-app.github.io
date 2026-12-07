@@ -303,15 +303,28 @@ const PH_COLOR = { before: "#d93025", during: "#f57c00", after: "#188038" };
 const phColor = (m) => PH_COLOR[m.phase] || "#9e9e9e";
 const phText = (m) => m.phase === "before" ? t("phBefore") : m.phase === "during" ? t("phDuring") : m.phase === "after" ? t("phAfter") : "ー";
 function mediaLabel(m) { return [m.room, phText(m)].filter(Boolean).join(" · "); }
-function mediaEditHtml(list, canDel = true) {
+// 写真が多いときは最初の9枚だけ出す。残りは「More」を押したときに読み込む（速さのため）
+const MEDIA_FIRST = 9;
+function gridWithMore(parts, style = "", open = false) {
+  if (open || parts.length <= MEDIA_FIRST) return `<div class="mgrid"${style}>${parts.join("")}</div>`;
+  const rest = parts.slice(MEDIA_FIRST).map((h) => h.replace(/<img src=/g, "<img data-src="));
+  return `<div class="mgrid"${style}>${parts.slice(0, MEDIA_FIRST).join("")}</div><div class="mgrid mrest hide">${rest.join("")}</div><button class="ghost mmore" style="width:100%;margin:4px 0">＋ More（${rest.length}）</button>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.(".mmore"); if (!b) return;
+  const r = b.previousElementSibling;
+  r.querySelectorAll("img[data-src]").forEach((i) => { i.src = i.dataset.src; i.removeAttribute("data-src"); });
+  r.classList.remove("hide"); b.remove();
+});
+function mediaEditHtml(list, canDel = true, open = false) {
   if (!list || !list.length) return "";
-  return `<div class="mgrid" style="margin-top:8px">${list.map((m) => `
+  return gridWithMore(list.map((m) => `
     <div>
       <button class="thumb" data-mthumb="${m.id}" style="border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy">${m.source === "video" ? `<span class="dirtb">🎬</span>` : ""}</button>
       <select data-mphase="${m.id}" style="padding:4px;margin-top:4px;font-size:13px">${[["", "ー"], ["before", t("phBefore")], ["during", t("phDuring")], ["after", t("phAfter")]].map(([v, l]) => `<option value="${v}" ${(m.phase || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
       <select data-mroom="${m.id}" style="padding:4px;margin-top:4px;font-size:13px"><option value="">-</option>${[...new Set([...(m.room && !ROOMS.includes(m.room) ? [m.room] : []), ...ROOMS])].map((x) => `<option ${m.room === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
       ${canDel ? `<button class="ghost" data-delmedia="${m.id}" style="width:100%;margin-top:4px;padding:6px;font-size:13px;color:#d93025">🗑 ${t("delBtn")}</button>` : ""}
-    </div>`).join("")}</div>`;
+    </div>`), ` style="margin-top:8px"`, open);
 }
 // 写真の部屋名・作業前/中/後の選び直し（報告のあとでも変えられる）
 function bindMediaEdit(root, list) {
@@ -378,7 +391,7 @@ function openMediaEditor(title, media, after, itemId) {
   const list = media.map((m) => ({ ...m }));
   const orig = new Map(media.map((m) => [m.id, { ...m }]));
   const delSet = new Set();
-  let added = false, busy = false;
+  let added = false, busy = false, meOpen = false;
   $("#sheet").style.display = "block";
   $("#panel").innerHTML = `
     <div class="row"><b>✏️ ${esc(title)}</b><button class="ghost" id="mecl" style="margin-left:auto">${t("close")}</button></div>
@@ -390,7 +403,8 @@ function openMediaEditor(title, media, after, itemId) {
   const drawList = () => {
     // 新しく追加した写真は、その時点の内容を元の状態として覚える
     for (const m of list) if (!orig.has(m.id)) orig.set(m.id, { ...m });
-    root.innerHTML = mediaEditHtml(list, true);
+    root.innerHTML = mediaEditHtml(list, true, meOpen);
+    const mb = root.querySelector(".mmore"); if (mb) mb.addEventListener("click", () => { meOpen = true; });
     root.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { const v = $("#viewer"); v.querySelector("img").src = b.dataset.view; v.style.display = "flex"; });
     root.querySelectorAll("[data-mphase],[data-mroom]").forEach((sel) => sel.onchange = () => {
       const id = +(sel.dataset.mphase || sel.dataset.mroom);
@@ -435,7 +449,7 @@ function openMediaEditor(title, media, after, itemId) {
 }
 function mediaHtml(list, canDel) {
   if (!list || !list.length) return "";
-  return `<div class="mgrid">${list.map((m) => `<button class="thumb" style="border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy"><span class="dirtb">${esc(mediaLabel(m))}</span>${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}</button>`).join("")}</div>`;
+  return gridWithMore(list.map((m) => `<button class="thumb" style="border-color:${phColor(m)}" data-view="${esc(m.url)}"><img src="${esc(m.url)}" alt="" loading="lazy"><span class="dirtb">${esc(mediaLabel(m))}</span>${canDel ? `<span class="x" data-delmedia="${m.id}">✕</span>` : ""}</button>`));
 }
 function filesHtml(it) {
   const owner = state.me.member.role === "owner" || !!state.me.member.can_upload; // QRを追加・削除できる人
