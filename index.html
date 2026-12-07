@@ -128,7 +128,7 @@ async function api(action, body = {}) {
 
 // 報告でよく使う言葉（押すと入力欄に入る）
 const U_ROOM = ["Living", "Dining", "Master Bed", "2nd Bed", "3rd Bed", "Kids room", "Study room", "Others"];
-const U_WORK = ["Normal", "Chemical", "Repair"];
+const U_WORK = ["Basic", "Normal", "Chemical", "Repair"];
 const U_COND = ["No problem", "Leaking", "Not cool", "Smelly", "Noisy"];
 // ユニットごとの選択を、AI に送る文にする（例：Unit 1: Master Bed, Normal, No problem）
 const unitsText = (units) => units.map((u, i) => [u.room, u.work, ...u.cond].filter(Boolean).length ? `Unit ${i + 1}: ${[u.room, u.work, ...u.cond].filter(Boolean).join(", ")}` : "").filter(Boolean).join(" / ");
