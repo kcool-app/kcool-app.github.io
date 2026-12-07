@@ -127,7 +127,7 @@ async function api(action, body = {}) {
 }
 
 // 報告でよく使う言葉（押すと入力欄に入る）
-const U_ROOM = ["Living", "Dining", "Master Bed", "2nd Bed", "3rd Bed", "Kids room", "Study room", "Others"];
+const U_ROOM = ["Living", "Dining", "Master Bed", "2nd Bed", "3rd Bed", "4th Bed", "Kids room", "Study room", "Corridor", "Others"];
 const U_WORK = ["Basic", "Normal", "Chemical", "Repair"];
 const U_COND = ["No problem", "Leaking", "Not cool", "Smelly", "Noisy"];
 // ユニットごとの選択を、AI に送る文にする（例：Unit 1: Master Bed, Normal, No problem）
@@ -296,7 +296,7 @@ function telOf(p) {
   if (d.startsWith("60") && d.length >= 11) return "+" + d;
   return "+60" + d;
 }
-const ROOMS = ["living", "dining", "master bedroom", "2nd bedroom", "3rd bedroom", "kids room", "study room", "office room", "store room", "kitchen", "outdoor unit"];
+const ROOMS = ["living", "dining", "master bedroom", "2nd bedroom", "3rd bedroom", "4th bedroom", "kids room", "study room", "corridor", "office room", "store room", "kitchen", "outdoor unit"];
 const PH_COLOR = { before: "#d93025", during: "#f57c00", after: "#188038" };
 const phColor = (m) => PH_COLOR[m.phase] || "#9e9e9e";
 const phText = (m) => m.phase === "before" ? t("phBefore") : m.phase === "during" ? t("phDuring") : m.phase === "after" ? t("phAfter") : "ー";
