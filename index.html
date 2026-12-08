@@ -127,17 +127,18 @@ async function api(action, body = {}) {
 }
 
 // 報告でよく使う言葉（押すと入力欄に入る）
-const U_ROOM = ["Living", "Dining", "Master Bed", "2nd Bed", "3rd Bed", "4th Bed", "Kids room", "Study room", "Corridor", "Ducting", "Others"];
+const U_ROOM = ["Living", "Dining", "Master Bed", "2nd Bed", "3rd Bed", "4th Bed", "Kids room", "Study room", "Corridor", "Others"];
 const U_WORK = ["Basic", "Normal", "Chemical", "Repair"];
+const U_TYPE = ["W/M", "Ducting", "Cassette"];
 const U_FILTER = ["Washable", "Replace"];
 const U_COND = ["No problem", "Leaking", "Not cool", "Smelly", "Noisy"];
 // ユニットごとの選択を、AI に送る文にする（例：Unit 1: Master Bed, Normal, No problem）
-const unitsText = (units) => units.map((u, i) => { const p = [u.room, u.work, u.filter ? u.filter + " filter" : null, ...u.cond].filter(Boolean); return p.length ? `Unit ${i + 1}: ${p.join(", ")}` : ""; }).filter(Boolean).join(" / ");
+const unitsText = (units) => units.map((u, i) => { const p = [u.type, u.room, u.work, u.filter ? u.filter + " filter" : null, ...u.cond].filter(Boolean); return p.length ? `Unit ${i + 1}: ${p.join(", ")}` : ""; }).filter(Boolean).join(" / ");
 function unitsHtml(units) {
   const grp = (i, k, list, sel) => `<div class="qchips">${list.map((x) => `<button class="chip ${sel(x) ? "on" : ""}" data-u="${i}" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
   return units.map((u, i) => `<div class="unit">
       <div class="row"><b>Unit ${i + 1}</b>${units.length > 1 ? `<button class="ghost" data-udel="${i}" style="margin-left:auto;padding:2px 10px">✕</button>` : ""}</div>
-      ${grp(i, "room", U_ROOM, (x) => u.room === x)}${grp(i, "work", U_WORK, (x) => u.work === x)}${grp(i, "filter", U_FILTER, (x) => u.filter === x)}${grp(i, "cond", U_COND, (x) => u.cond.includes(x))}
+      ${grp(i, "type", U_TYPE, (x) => u.type === x)}${grp(i, "room", U_ROOM, (x) => u.room === x)}${grp(i, "work", U_WORK, (x) => u.work === x)}${grp(i, "filter", U_FILTER, (x) => u.filter === x)}${grp(i, "cond", U_COND, (x) => u.cond.includes(x))}
     </div>`).join("") + `<button class="ghost" id="uadd" style="width:100%;margin-top:8px">＋ ${t("addUnit")}</button>`;
 }
 
@@ -618,7 +619,7 @@ function openAsk() {
 
 function openReport(itemId) {
   const it = state.data.items.find((i) => i.id === itemId);
-  const r = { itemId, reportId: null, msgs: [], done: false, confirm: "", phase: "before", media: it.media || [], units: [{ room: null, work: null, filter: null, cond: [] }], unitsSent: "", cands: null, sel: 0, pick: null, mediaMsg: "" };
+  const r = { itemId, reportId: null, msgs: [], done: false, confirm: "", phase: "before", media: it.media || [], units: [{ type: null, room: null, work: null, filter: null, cond: [] }], unitsSent: "", cands: null, sel: 0, pick: null, mediaMsg: "" };
   if (it.report) { r.reportId = it.report.id; r.draft = summaryOf(it.report); r.saved = it.report.status === "saved"; }
   $("#sheet").style.display = "block";
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -672,7 +673,7 @@ function openReport(itemId) {
       box.querySelectorAll(`[data-u="${b.dataset.u}"][data-k="${k}"]`).forEach((x) => x.classList.toggle("on", k === "cond" ? u.cond.includes(x.dataset.v) : u[k] === x.dataset.v));
     });
     box.querySelectorAll("[data-udel]").forEach((b) => b.onclick = () => { r.units.splice(+b.dataset.udel, 1); box.innerHTML = unitsHtml(r.units); bindUnits(); });
-    const add = $("#uadd"); if (add) add.onclick = () => { r.units.push({ room: null, work: null, filter: null, cond: [] }); box.innerHTML = unitsHtml(r.units); bindUnits(); };
+    const add = $("#uadd"); if (add) add.onclick = () => { r.units.push({ type: null, room: null, work: null, filter: null, cond: [] }); box.innerHTML = unitsHtml(r.units); bindUnits(); };
   }
   const send = async (text0) => {
     // まだ送っていないユニットの選択があれば、話した内容の前に付けて送る
