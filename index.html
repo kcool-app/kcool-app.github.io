@@ -627,6 +627,11 @@ function openReport(itemId) {
     $("#panel").innerHTML = `
       <div class="row"><b>${esc(it.customer?.name || it.name_raw)}</b><button class="ghost" id="cl" style="margin-left:auto">${t("close")}</button></div>
       <div class="chat" id="chat">${r.msgs.map((m) => `<div class="bub ${m.who}">${esc(m.text)}</div>`).join("")}</div>
+      <div style="text-align:center;margin:12px 0">
+        ${SR ? `<button class="mic" id="mic">🎤</button><div class="muted" style="margin-top:6px">${t("talk")}</div>` : ""}
+      </div>
+      <div class="row"><input id="tx" placeholder="${t("typing")}" style="flex:1"><button id="snd">${t("sendBtn")}</button></div>
+      <p class="err" id="rerr"></p>
       ${r.done ? `<div class="card" style="background:#e6f4ea">${esc(r.confirm)}</div><button class="big ok" id="sv">💾 ${t("save")}</button>`
         : r.reportId ? `<button class="ghost" id="sv" style="width:100%">💾 ${t("saveNow")}</button>` : ""}
       <div class="card" style="margin:10px 0;padding:10px">
@@ -634,14 +639,9 @@ function openReport(itemId) {
         <div id="mediaMsg" class="muted" style="margin-top:6px">${esc(r.mediaMsg || "")}</div>
         ${mediaEditHtml(r.media)}
       </div>
-      <div class="card" style="margin:10px 0;padding:10px"><div class="muted" style="font-size:13px;margin-bottom:4px">${t("unitsHint")}</div><div id="units">${unitsHtml(r.units)}</div></div>
-      <div style="text-align:center;margin:12px 0">
-        ${SR ? `<button class="mic" id="mic">🎤</button><div class="muted" style="margin-top:6px">${t("talk")}</div>` : ""}
-      </div>
-      <div class="row"><input id="tx" placeholder="${t("typing")}" style="flex:1"><button id="snd">${t("sendBtn")}</button></div>
-      <p class="err" id="rerr"></p>`;
+      <div class="card" style="margin:10px 0;padding:10px"><div class="muted" style="font-size:13px;margin-bottom:4px">${t("unitsHint")}</div><div id="units">${unitsHtml(r.units)}</div></div>`;
     const chat = $("#chat"); chat.scrollTop = chat.scrollHeight;
-    const pn = $("#panel"); pn.scrollTop = pn.scrollHeight;
+    const pn = $("#panel"); pn.scrollTop = 0; // マイクと会話は上にあるので、上から見せる
     $("#cl").onclick = () => { stopRec(); $("#sheet").style.display = "none"; loadDay(); };
     $("#snd").onclick = () => { const v = $("#tx").value.trim(); if (v || unitsText(r.units)) send(v); };
     $("#tx").onkeydown = (e) => { if (e.key === "Enter") $("#snd").click(); };
