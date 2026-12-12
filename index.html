@@ -501,7 +501,7 @@ function stopCard(it, letter) {
   let btns = "";
   if (st === "planned") btns = `<button data-arrive="${it.id}">${t("arrive")}</button>`;
   if (st === "arrived") btns = `<button class="ok" data-finish="${it.id}">${t("finish")}</button> <button class="ghost" data-undo="${it.id}">${t("undo")}</button>`;
-  if (st === "done") btns = `<div style="width:100%"><div class="muted" style="margin-bottom:8px">${esc(summaryOf(it.report))}</div><div style="text-align:center"><button class="ghost" data-addrep="${it.id}">📝 ${t("addReport")}</button></div></div>`;
+  if (st === "done") btns = `<div style="width:100%"><div class="muted" style="margin-bottom:8px;white-space:pre-wrap">${esc(summaryOf(it.report))}</div><div style="text-align:center"><button class="ghost" data-addrep="${it.id}">📝 ${t("addReport")}</button></div></div>`;
   return `
     <div class="card stop">
       <h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${letter ? `<span class="letter">${letter}</span>` : ""}${it.appt_time ? `<span class="appt">${esc(it.appt_time.slice(0,5).replace(/^0/, ""))}</span>` : ""}<span>${esc(it.customer?.name || it.name_raw || "")}</span></h3>
@@ -904,7 +904,7 @@ async function loadReports() {
         <div class="row"><b>${esc(si.day_schedules?.day || "")} ${esc((si.appt_time || "").slice(0,5))} ${esc(si.name_raw || "")}</b>
         <span class="badge ${r.status === "saved" ? "done" : ""}" style="margin-left:auto">${esc(r.status)}</span></div>
         <div class="muted">${esc(r.members?.display_name || "")} · ${esc(si.address_raw || "")}</div>
-        <p style="margin:8px 0">${esc(summaryOf(r) || r.summary_ja || "")}</p>
+        <p style="margin:8px 0;white-space:pre-wrap">${esc(summaryOf(r) || r.summary_ja || "")}</p>
         ${mediaHtml(r.media, false)}
         ${r.item_id ? `<button class="ghost" data-editmedia="${r.id}">✏️ ${t("editMedia")}</button> ` : ""}
         ${(r.media || []).length ? `<button class="ghost" data-mkvideo="${r.item_id}" data-name="${esc(si.name_raw || "")}">🎬 ${t("mkVideo")}</button>` : ""}
