@@ -122,7 +122,7 @@ langSel.innerHTML = [["ja","日本語"],["ms","Melayu"],["th","ไทย"],["en"
 langSel.onchange = () => { L = langSel.value; localStorage.setItem(state.me ? "kc_lang_" + state.me.member.id : "kc_lang", L); render(); };
 
 async function api(action, body = {}) {
-  const { data, error } = await sb.functions.invoke("app", { body: { action, day: state.day, ...body } });
+  const { data, error } = await sb.functions.invoke("app", { body: { action, day: state.day, lang: L, ...body } });
   if (error) {
     let msg = error.message;
     try { msg = (await error.context.json()).error || msg; } catch (_) {}
