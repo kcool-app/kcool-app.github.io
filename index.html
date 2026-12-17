@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Kcool</title>
+<link rel="modulepreload" href="supabase.js?v=2.120.1">
+<link rel="preconnect" href="https://wehpvihjwxktuoflkvzn.supabase.co" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -101,7 +103,7 @@
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "./supabase.js?v=2.120.1";
 const sb = createClient("https://wehpvihjwxktuoflkvzn.supabase.co", "sb_publishable_o0eYxsfLiFqHH4vZUfYG4g__wFx1aco");
 
 // ---------- 画面の文字（4言語） ----------
@@ -173,34 +175,60 @@ function speak(text) {
 // ---------- 状態 ----------
 const state = { me:null, day:null, tab:"sched", data:null, busy:false, err:"" };
 
+// 前回の画面を覚えておき、開いたらすぐ表示する（そのあと最新に入れ替える）
+const cacheGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) { return null; } };
+const cacheSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { try { localStorage.removeItem(k); } catch (_) {} } };
+function applyMe(me) {
+  state.me = me;
+  // 言葉はログインした人ごとに覚える（初めは登録した言葉）
+  L = localStorage.getItem("kc_lang_" + me.member.id) || me.member.language;
+  $("#whoName").textContent = me.member.name;
+  $("#lo2").textContent = t("logout"); $("#lo2").onclick = (e) => { e.stopPropagation(); logout(); };
+  $("#who").onclick = (e) => { e.stopPropagation(); $("#lo2").textContent = t("logout"); $("#whoMenu").classList.toggle("hide"); };
+  $("#askFab").classList.remove("hide"); $("#askFab").onclick = openAsk;
+}
+document.addEventListener("click", () => $("#whoMenu").classList.add("hide"));
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return renderLogin();
-  try {
-    // 自分の情報と今日の予定を同時に読み込む（マレーシア時間の今日）
-    state.day = state.day || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-    const dayP = api("day").catch((e) => ({ __err: e.message }));
-    const me = await api("me");
-    state.me = me;
-    // 言葉はログインした人ごとに覚える（初めは登録した言葉）
-    L = localStorage.getItem("kc_lang_" + me.member.id) || me.member.language;
-    state.day = state.day || me.today;
-    $("#whoName").textContent = me.member.name;
-    $("#lo2").textContent = t("logout"); $("#lo2").onclick = (e) => { e.stopPropagation(); logout(); };
-    $("#who").onclick = (e) => { e.stopPropagation(); $("#lo2").textContent = t("logout"); $("#whoMenu").classList.toggle("hide"); };
-    document.addEventListener("click", () => $("#whoMenu").classList.add("hide"));
-    $("#askFab").classList.remove("hide"); $("#askFab").onclick = openAsk;
-    const d = await dayP;
-    if (d.__err) { state.err = d.__err; state.data = null; } else { state.err = ""; state.data = d; }
+  const uid = session.user.id;
+  // マレーシア時間の今日
+  state.day = state.day || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const cMe = cacheGet("kc_me_" + uid), cDay = cacheGet("kc_day_" + uid);
+  if (cMe && !state.me) {
+    applyMe(cMe);
+    if (cDay && cDay.day === state.day) { state.data = cDay.data; state.err = ""; }
     render();
+  }
+  try {
+    // 自分の情報と今日の予定を同時に読み込む（予約表の確認は画面を出したあとで）
+    const dayP = api("day", { nosync: true }).catch((e) => ({ __err: e.message }));
+    const me = await api("me");
+    cacheSet("kc_me_" + uid, me);
+    applyMe(me);
+    const d = await dayP;
+    if (d.__err) { if (!state.data) { state.err = d.__err; } } else { state.err = ""; state.data = d; cacheSet("kc_day_" + uid, { day: state.day, data: d }); }
+    if (!sheetOpen()) render();
+    syncInBg();
   } catch (e) {
+    if (state.me) return; // 前回の画面が出ていればそのまま
     $("#app").innerHTML = `<div class="card err">${esc(e.message)}</div><button class="ghost" id="lo">${t("logout")}</button>`;
     $("#lo").onclick = logout;
   }
 }
+// 報告などの画面を開いている間は、後ろで画面を描き直さない
+const sheetOpen = () => $("#sheet").style.display === "block" || $("#sheet").style.display === "flex";
+// 予約表（スプレッドシート）が変わっていたら読み直す。画面は待たせない
+async function syncInBg() {
+  const day = state.day;
+  try {
+    const r = await api("sync_day", { day });
+    if (r && (r.status === "imported" || r.status === "empty") && state.day === day && !sheetOpen()) await loadDay(true);
+  } catch (_) {}
+}
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && !state.me) boot(); });
 
-async function logout() { await sb.auth.signOut(); state.me = null; location.reload(); }
+async function logout() { try { Object.keys(localStorage).filter((k) => k.startsWith("kc_me_") || k.startsWith("kc_day_")).forEach((k) => localStorage.removeItem(k)); } catch (_) {} await sb.auth.signOut(); state.me = null; location.reload(); }
 
 function renderLogin() {
   langSel.value = L;
@@ -222,10 +250,14 @@ function renderLogin() {
   };
 }
 
-async function loadDay() {
+async function loadDay(noSync) {
   state.err = "";
-  try { state.data = await api("day"); } catch (e) { state.err = e.message; }
+  try {
+    state.data = await api("day", { nosync: true });
+    try { const { data: { session } } = await sb.auth.getSession(); if (session && state.day === new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)) cacheSet("kc_day_" + session.user.id, { day: state.day, data: state.data }); } catch (_) {}
+  } catch (e) { state.err = e.message; }
   render();
+  if (!noSync) syncInBg();
 }
 
 // ---------- メイン画面 ----------
